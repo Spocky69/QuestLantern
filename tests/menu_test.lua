@@ -1,0 +1,152 @@
+-- Tests du bouton de la carte, de son menu, de la page d'options et de la
+-- commande /ql (Menu.lua, Settings.lua).
+
+dofile(TESTS_ROOT .. "/fixtures.lua")
+dofile(TESTS_ROOT .. "/ui.lua")
+local quest = World.quest
+
+local function Tooltip(element)
+    GameTooltip:SetOwner(nil)
+    element.tooltip(GameTooltip, element)
+    return GameTooltip.lines
+end
+
+local function Menu()
+    SlashCmdList.QUESTLANTERN("")
+    return UI.menu.elements
+end
+
+-- Une QuestieDB avec Les Mortemines (une quête prise dans la Marche de l'Ouest).
+local function WithDeadmines()
+    local ns, map = UI.start(true)
+    World.db.npcs[10] = { name = "Gryan", spawns = { [World.AREA_WESTFALL] = { { 50, 50 } } } }
+    World.db.quests[200] = { name = "Le Défias rouge", questLevel = 17, zoneOrSort = World.AREA_DEADMINES, startedBy = { { 10 } } }
+    UI.runTimers()
+    UI.runOnUpdate()
+    UI.runTimers()
+    return ns, map
+end
+
+-- ---------------------------------------------------------------------------
+-- Bouton et menu
+
+test("bouton : un clic ouvre le menu", function()
+    UI.start(false)
+    QuestLanternMapButton.scripts.OnClick(QuestLanternMapButton)
+    expectEqual(UI.menu.owner, QuestLanternMapButton, "menu du bouton")
+    QuestLanternMapButton.scripts.OnEnter(QuestLanternMapButton)
+    expectEqual(GameTooltip.lines[1], "Quest Lantern")
+end)
+
+test("menu sans QuestieDB : ce qui en dépend est grisé, avec la raison", function()
+    UI.start(false)
+    local entries = Menu()
+    expectEqual(UI.menu.owner, UIParent, "/ql : menu sous la souris")
+    local kinds = {}
+    for i, entry in ipairs(entries) do
+        kinds[i] = entry.kind .. ":" .. tostring(entry.text)
+    end
+    expectEqual(table.concat(kinds, " | "), table.concat({
+        "title:Quest Lantern",
+        "checkbox:Quêtes en cours",
+        "checkbox:Quêtes disponibles (demande QuestieDB)",
+        "checkbox:Seulement là où la carte est dévoilée",
+        "checkbox:Quêtes grises",
+        "checkbox:Masquer les dons d'étoffe",
+        "checkbox:Masquer les quêtes JcJ",
+        "button:Donjons…",
+        "divider:nil",
+        "button:Options…",
+    }, " | "))
+    expectEqual(entries[2].isSelected(), true, "quêtes en cours cochées")
+    expectEqual(entries[3].enabled, false)
+    expectEqual(entries[3].isSelected(), false, "pas cochée sans QuestieDB")
+    expectEqual(Tooltip(entries[3])[2], "Installe l'addon QuestieDB pour les voir.")
+    expectEqual(entries[4].enabled, false, "dévoilée")
+    expectEqual(entries[5].enabled, false, "grises")
+    expectEqual(entries[6].enabled, false, "étoffe")
+    expectEqual(entries[7].enabled, false, "JcJ")
+    expectEqual(entries[8].enabled, false, "donjons")
+end)
+
+test("menu avec QuestieDB : tout est actif ; dévoilée et grises décochées par défaut", function()
+    WithDeadmines()
+    local entries = Menu()
+    expectEqual(UI.entry(entries, "Quêtes disponibles").text, "Quêtes disponibles")
+    expectEqual(UI.entry(entries, "Quêtes disponibles").isSelected(), true)
+    expectEqual(UI.entry(entries, "Seulement").enabled, true)
+    expectEqual(UI.entry(entries, "Seulement").isSelected(), false)
+    expectEqual(UI.entry(entries, "Quêtes grises").isSelected(), false)
+    UI.entry(entries, "Seulement").setSelected()
+    expectEqual(QuestLanternDB.exploredOnly, true)
+    expectEqual(UI.settings.notified[#UI.settings.notified], "QuestLantern_exploredOnly", "page d'options prévenue")
+end)
+
+test("menu : « Quêtes en cours » retire et remet les repères", function()
+    local _, map = UI.start(false)
+    World.questsOn[World.ELWYNN] = { quest(100, 0.5, 0.5) }
+    map.providers[1]:RefreshAllData()
+    expectEqual(#UI.pins(map), 1)
+    Menu()[2].setSelected()
+    expectEqual(QuestLanternDB.enabled, false)
+    expectEqual(#UI.pins(map), 0, "repères retirés")
+    Menu()[2].setSelected()
+    expectEqual(#UI.pins(map), 1, "repères revenus")
+end)
+
+test("menu : sans les quêtes disponibles, « dévoilée » est grisée", function()
+    WithDeadmines()
+    UI.entry(Menu(), "Quêtes disponibles").setSelected()
+    expectEqual(QuestLanternDB.available, false)
+    expectEqual(UI.entry(Menu(), "Seulement").enabled, false)
+    expectEqual(UI.entry(Menu(), "Quêtes grises").enabled, true, "les grises valent aussi pour les donjons")
+end)
+
+-- ---------------------------------------------------------------------------
+-- Donjons
+
+test("menu : « Donjons… » ouvre la carte sur l'onglet Donjons", function()
+    WithDeadmines()
+    WorldMapFrame.shown = false
+    UI.entry(Menu(), "Donjons").setSelected()
+    expectEqual(WorldMapFrame.shown, true, "carte ouverte")
+    expectEqual(QuestLanternDungeonPanel.shown, true, "onglet Donjons")
+end)
+
+-- ---------------------------------------------------------------------------
+-- Page d'options du jeu
+
+test("options : les mêmes cases dans Options > AddOns", function()
+    UI.start(false)
+    expectEqual(UI.settings.registered.name, "Quest Lantern")
+    local names = {}
+    for i, setting in ipairs(UI.settings.order) do
+        names[i] = setting.variable
+    end
+    expectEqual(table.concat(names, ","),
+        "QuestLantern_enabled,QuestLantern_available,QuestLantern_exploredOnly,QuestLantern_trivial,QuestLantern_hideCloth,QuestLantern_hidePvP")
+    local enabled = UI.settings.byVariable.QuestLantern_enabled
+    expectEqual(enabled:GetValue(), true)
+    enabled:SetValue(false)
+    expectEqual(QuestLanternDB.enabled, false, "la page écrit le réglage")
+    expectEqual(enabled:GetValue(), false)
+    UI.entry(Menu(), "Options").setSelected()
+    expectEqual(UI.settings.opened, 42, "« Options… » ouvre la page")
+end)
+
+-- ---------------------------------------------------------------------------
+
+test("/ql info : l'état de l'addon", function()
+    UI.start(false)
+    SlashCmdList.QUESTLANTERN(" info ")
+    local printed = UI.printed()
+    expectEqual(printed[2], "QuestieDB : absente (absent)")
+    expectEqual(UI.menu, nil, "pas de menu")
+end)
+
+test("/ql info : donjons trouvés, et par quelle source", function()
+    WithDeadmines()
+    SlashCmdList.QUESTLANTERN("info")
+    local printed = UI.printed()
+    expectEqual(printed[4], "Donjons 1, raids 0. Trouvés par la recherche de groupe 0, les entrées 0, les cartes 3, les instances 0, les champs de bataille 0, les quêtes de raid 0.")
+end)

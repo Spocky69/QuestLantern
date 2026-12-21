@@ -1,16 +1,25 @@
 ## Interface: 16001
 ## Title: Quest Lantern
-## Notes: Shows your quests on the continent and world maps, with the game's own icons, and nothing more.
-## Notes-frFR: Montre tes quêtes sur la carte des continents et du monde, avec les icônes du jeu, et rien de plus.
+## Notes: Shows your quests on the continent and world maps, the quests you can pick up on the zone map, and where the quests of chosen dungeons start, with the game's own icons.
+## Notes-frFR: Montre tes quêtes sur les cartes des continents et du monde, les quêtes à prendre sur la carte de la zone, et où commencent les quêtes des donjons choisis, avec les icônes du jeu.
 ## Author: Spocky
-## Version: 0.1.0
+## Version: 0.5.0
 ## IconTexture: Interface\AddOns\QuestLantern\Icon
 ## Category-enUS: Quests
 ## Category-frFR: Quêtes
+## OptionalDeps: QuestieDB
 ## SavedVariables: QuestLanternDB
+## SavedVariablesPerCharacter: QuestLanternCharDB
 
 Locale.lua
 Points.lua
+Available.lua
+Data.lua
 MapPins.lua
+Offers.lua
+Ping.lua
 MapPins.xml
+Menu.lua
+DungeonPanel.lua
+Settings.lua
 Core.lua

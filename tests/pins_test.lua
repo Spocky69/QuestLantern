@@ -1,194 +1,17 @@
--- Tests de l'addon entier (fichiers du toc) avec une fausse carte du monde :
--- chargement, repères, icônes du jeu, regroupement au zoom, infobulle, clic,
--- événements et commande /ql.
+-- Tests des quêtes en cours sur la carte (MapPins.lua), avec l'addon entier
+-- chargé et une fausse carte du monde (ui.lua) : repères, icônes du jeu,
+-- regroupement au zoom, infobulle, clic, événements.
 
 dofile(TESTS_ROOT .. "/fixtures.lua")
+dofile(TESTS_ROOT .. "/ui.lua")
 local quest = World.quest
 local EK, ELWYNN, WESTFALL = World.EK, World.ELWYNN, World.WESTFALL
 
--- ---------------------------------------------------------------------------
--- Fausses API d'interface du jeu, réduites au nécessaire
-
-function CreateFromMixins(...)
-    local result = {}
-    for i = 1, select("#", ...) do
-        for key, value in pairs((select(i, ...))) do
-            result[key] = value
-        end
-    end
-    return result
-end
-
-local function FakeRegion()
-    local region = { shown = true }
-    function region:SetAtlas(atlas)
-        self.atlas = atlas
-    end
-    function region:SetText(text)
-        self.text = tostring(text)
-    end
-    function region:SetShown(shown)
-        self.shown = shown and true or false
-    end
-    function region:Show()
-        self.shown = true
-    end
-    function region:Hide()
-        self.shown = false
-    end
-    return region
-end
-
-MapCanvasPinMixin = {}
-function MapCanvasPinMixin:SetScalingLimits(factor, startScale, endScale)
-    self.scaling = { factor, startScale, endScale }
-end
-function MapCanvasPinMixin:UseFrameLevelType(levelType)
-    self.frameLevel = levelType
-end
-function MapCanvasPinMixin:SetPosition(x, y)
-    self.x, self.y = x, y
-end
-function MapCanvasPinMixin:GetMap()
-    return self.owningMap
-end
-
-MapCanvasDataProviderMixin = {}
-function MapCanvasDataProviderMixin:GetMap()
-    return self.owningMap
-end
-
-local timers = {}
-C_Timer = {
-    After = function(_, fn)
-        timers[#timers + 1] = fn
-    end,
-}
-local function RunTimers()
-    local due = timers
-    timers = {}
-    for _, fn in ipairs(due) do
-        fn()
-    end
-end
-
-local frames = {}
-function CreateFrame()
-    local frame = { events = {} }
-    function frame:RegisterEvent(event)
-        self.events[event] = true
-    end
-    function frame:UnregisterEvent(event)
-        self.events[event] = nil
-    end
-    function frame:SetScript(name, fn)
-        self[name] = fn
-    end
-    frames[#frames + 1] = frame
-    return frame
-end
-local function Fire(event, ...)
-    for _, frame in ipairs(frames) do
-        if frame.events[event] and frame.OnEvent then
-            frame.OnEvent(frame, event, ...)
-        end
-    end
-end
-
-local function NewWorldMap()
-    local map = { mapID = EK, shown = true, pins = {}, providers = {}, scale = 1, rebuilds = 0 }
-    function map:GetMapID()
-        return self.mapID
-    end
-    function map:SetMapID(mapID)
-        self.mapID = mapID
-        for _, provider in ipairs(self.providers) do
-            provider:RefreshAllData()
-        end
-    end
-    function map:IsShown()
-        return self.shown
-    end
-    function map:GetCanvas()
-        return {
-            GetWidth = function()
-                return 1000
-            end,
-            GetHeight = function()
-                return 1000
-            end,
-        }
-    end
-    function map:GetCanvasScale()
-        return self.scale
-    end
-    function map:GetGlobalPinScale()
-        return 1
-    end
-    function map:AddDataProvider(provider)
-        provider.owningMap = self
-        self.providers[#self.providers + 1] = provider
-    end
-    function map:RemoveAllPinsByTemplate()
-        self.pins = {}
-        self.rebuilds = self.rebuilds + 1
-    end
-    function map:AcquirePin(template)
-        assert(template == "QuestLanternPinTemplate", template)
-        local pin = CreateFromMixins(QuestLanternPinMixin)
-        pin.Normal, pin.Icon, pin.Highlight, pin.Count = FakeRegion(), FakeRegion(), FakeRegion(), FakeRegion()
-        pin.owningMap = self
-        pin:OnLoad() -- la carte appelle OnLoad des nouveaux repères
-        self.pins[#self.pins + 1] = pin
-        return pin
-    end
-    return map
-end
-
-GameTooltip = { lines = {} }
-function GameTooltip:SetOwner(owner)
-    self.owner, self.lines = owner, {}
-end
-function GameTooltip:SetText(text)
-    self.lines = { text }
-end
-function GameTooltip:AddLine(text)
-    self.lines[#self.lines + 1] = text
-end
-function GameTooltip:Show()
-    self.shown = true
-end
-function GameTooltip:Hide()
-    self.shown = false
-end
-
-function CreateAtlasMarkup(atlas)
-    return "[" .. atlas .. "]"
-end
-QUEST_DASH = "- "
-NORMAL_FONT_COLOR = {}
-SlashCmdList = {}
-
-local printed
-function print(...)
-    printed[#printed + 1] = table.concat({ ... }, " ")
-end
-
--- L'addon chargé comme dans le jeu, la carte du monde branchée à la connexion.
-local function Start()
-    World.reset()
-    frames, timers, printed = {}, {}, {}
-    QuestLanternDB = nil
-    WorldMapFrame = NewWorldMap()
-    local ns = Game.load({ "Locale.lua", "Points.lua", "MapPins.lua", "Core.lua" })
-    Fire("ADDON_LOADED", "QuestLantern")
-    Fire("PLAYER_LOGIN")
-    return ns, WorldMapFrame
-end
+local Start = UI.start
 
 local function Refresh(map)
     map.providers[1]:RefreshAllData()
-    return map.pins
+    return UI.pins(map)
 end
 
 -- ---------------------------------------------------------------------------
@@ -196,11 +19,17 @@ end
 
 test("chargement : réglages par défaut, branché une fois sur la carte", function()
     local ns, map = Start()
-    expectEqual(QuestLanternDB.enabled, true, "affichage allumé")
-    expectEqual(#map.providers, 1, "fournisseur de repères")
-    Fire("ADDON_LOADED", "Blizzard_WorldMap")
-    expectEqual(#map.providers, 1, "pas deux fois")
+    expectEqual(QuestLanternDB.enabled, true, "quêtes en cours")
+    expectEqual(QuestLanternDB.available, true, "quêtes disponibles")
+    expectEqual(QuestLanternDB.trivial, false, "pas les grises")
+    expectEqual(#map.providers, 3, "quêtes en cours, quêtes disponibles, lueur")
+    expectEqual(map.providers[1], ns.Provider)
+    expectEqual(map.providers[2], ns.OfferProvider)
+    UI.fire("ADDON_LOADED", "Blizzard_WorldMap")
+    expectEqual(#map.providers, 3, "pas deux fois")
     expectEqual(ns.attached, true)
+    expectEqual(QuestLanternMapButton ~= nil, true, "bouton sur la carte")
+    expectEqual(UI.pendingTimers(), 0, "sans QuestieDB, pas de lecture de base programmée")
 end)
 
 test("continent : un repère par quête, avec les icônes du jeu", function()
@@ -273,26 +102,26 @@ test("zoom : les icônes se séparent, et rien n'est redessiné sans changement"
     map.scale = 4
     map.providers[1]:OnCanvasScaleChanged()
     map.providers[1]:OnCanvasScaleChanged()
-    expectEqual(#timers, 1, "un seul calcul pour plusieurs demandes")
-    RunTimers()
-    expectEqual(#map.pins, 2, "zoomé")
+    expectEqual(UI.pendingTimers(), 1, "un seul calcul pour plusieurs demandes")
+    UI.runTimers()
+    expectEqual(#UI.pins(map), 2, "zoomé")
 end)
 
 test("événements du journal : la carte ouverte se met à jour", function()
     local _, map = Start()
     Refresh(map)
-    expectEqual(#map.pins, 0)
+    expectEqual(#UI.pins(map), 0)
     World.questsOn[ELWYNN] = { quest(100, 0.5, 0.5) }
-    Fire("QUEST_LOG_UPDATE")
-    Fire("QUEST_POI_UPDATE")
-    RunTimers()
-    expectEqual(#map.pins, 1)
-    Fire("CVAR_UPDATE", "autreOption")
-    expectEqual(#timers, 0, "autre option du jeu : rien")
+    UI.fire("QUEST_LOG_UPDATE")
+    UI.fire("QUEST_POI_UPDATE")
+    UI.runTimers()
+    expectEqual(#UI.pins(map), 1)
+    UI.fire("CVAR_UPDATE", "autreOption")
+    expectEqual(UI.pendingTimers(), 0, "autre option du jeu : rien")
     World.cvarPOI = false
-    Fire("CVAR_UPDATE", "questPOI")
-    RunTimers()
-    expectEqual(#map.pins, 0, "option « quêtes sur la carte » coupée")
+    UI.fire("CVAR_UPDATE", "questPOI")
+    UI.runTimers()
+    expectEqual(#UI.pins(map), 0, "option « quêtes sur la carte » coupée")
 end)
 
 test("clic gauche : la carte de la zone de la quête", function()
@@ -303,17 +132,5 @@ test("clic gauche : la carte de la zone de la quête", function()
     expectEqual(map.mapID, EK, "clic droit : laissé à la carte")
     pin:OnMouseClickAction("LeftButton")
     expectEqual(map.mapID, WESTFALL)
-    expectEqual(#map.pins, 0, "carte de zone : le jeu montre ses repères")
-end)
-
-test("/ql : éteint puis rallume l'affichage", function()
-    local _, map = Start()
-    World.questsOn[ELWYNN] = { quest(100, 0.5, 0.5) }
-    Refresh(map)
-    SlashCmdList.QUESTLANTERN("")
-    expectEqual(QuestLanternDB.enabled, false)
-    expectEqual(#map.pins, 0, "repères retirés")
-    expectEqual(printed[1]:find("masquées", 1, true) ~= nil, true, printed[1])
-    SlashCmdList.QUESTLANTERN("")
-    expectEqual(#map.pins, 1, "repères revenus")
+    expectEqual(#UI.pins(map), 0, "carte de zone : le jeu montre ses repères")
 end)

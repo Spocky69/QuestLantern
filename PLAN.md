@@ -1,6 +1,6 @@
 # Quest Lantern : plan
 
-Rédigé le 21/12/2026. « Quest Lantern » est un nom provisoire, à confirmer avant la publication. Le changer touche le dossier, le `.toc`, `install.cmd` et le nom des réglages enregistrés (`QuestLanternDB`).
+Rédigé le 21/12/2026. **Nom définitif : « Quest Lantern »**, choisi le 22/12/2026 après la comparaison des noms ci-dessous.
 
 ## 1. But
 
@@ -22,7 +22,13 @@ Vérifié sur CurseForge le 21/12/2026 :
 | Forever Quest Tracker, Forever Quest Items, Forever Quest Routes, Forever Quest Details | Pris |
 | QuestKeeper | Pris (Retail) |
 | Quest Beacon | Pris |
-| **Quest Lantern** | **Libre** : aucun addon, adresse `quest-lantern` libre |
+| **Quest Lantern** | **Libre** : aucun addon, adresses `quest-lantern` et `questlantern` libres (revérifié le 22/12). **Retenu.** |
+| SimpleQuest | Pris pour Forever (Solsis00 : acceptation et rendu automatiques, l'inverse de l'addon) ; une centaine d'addons « Simple Quest… », dont plusieurs pour Forever |
+| Quiet Quests | Pris (« Quiet Quests (Polestar) ») |
+| Quest Glance, Questmarks, Quest Sight | Trop proches de GlanceQuest, Questmark, QuestForesight Forever |
+| Plain Quests, Quest Ink | Libres le 22/12, non retenus |
+
+La simplicité passe par la phrase de présentation plutôt que par le nom, par exemple : « les quêtes de la carte du jeu, partout, rien de plus ». Wago n'a pas pu être vérifié (sa recherche ne répondait pas).
 
 ## 3. Ce que le jeu fournit
 
@@ -77,34 +83,140 @@ Règles :
 
 ### 5.2 Quêtes disponibles dans la zone (QuestieDB)
 
-- Sur la carte de zone seulement : au niveau du monde, il y en aurait trop.
-- Icône « ! » jaune du jeu. Les quêtes grises sont cachées par défaut ; une option les montre en « ! » gris.
-- Une quête est montrée si :
-  - elle n'est ni terminée ni dans le journal ;
-  - la faction, la race et la classe conviennent ;
-  - le niveau requis est atteint ;
-  - les prérequis sont faits et aucune quête exclusive n'est faite ;
-  - le métier requis est connu.
-- Position : les apparitions de son PNJ ou de son objet de départ dans cette zone. Les quêtes lancées par un objet n'ont pas de position et ne sont pas montrées.
-- Infobulle : nom, niveau, donneur.
+Fait au lot 2 (`Available.lua`, `Data.lua`, `Offers.lua`).
 
-### 5.3 Débuts des quêtes d'un donjon (QuestieDB)
+- **Ce que le jeu montre déjà** : la carte Forever a un `QuestOfferDataProvider`. Il ne montre que les débuts des suites de quêtes que le client connaît (`C_QuestLine.GetAvailableQuestLines`). L'addon complète ces « ! » sans les doubler.
+- Sur la carte de zone seulement (villes comprises) : au niveau du monde, il y en aurait trop.
+- **Icônes du jeu** (`QuestOfferDataProvider`) : « ! » `QuestNormal` dans un repère de 22 × 22, et « ! » bleu `UI-QuestPoiRecurring-QuestBang` pour une quête répétable. Une quête grise garde la même icône à 50 % d'opacité, comme le fait le jeu. Les grises sont cachées par défaut.
+- **Lecture de la base** : 5 s après la connexion, l'addon lit QuestieDB en tâche de fond, 200 quêtes par image. Il range les donneurs (PNJ et objets) par zone de la base. Il écarte d'emblée :
+  - les quêtes d'une autre race ou classe ;
+  - les PNJ de l'autre faction ;
+  - les quêtes d'événements saisonniers (catégories du jeu : Fête lunaire, Sanssaint, Foire de Sombrelune…), parce que l'addon ne sait pas si l'événement a lieu ;
+  - les journalières, hebdomadaires et mensuelles.
+- **Règles à l'affichage**, reprises de la liste de Questie (`QuestieDB.IsDoable`) et réécrites :
+  - pas faite (sauf si répétable) et pas dans le journal ;
+  - niveau requis atteint, niveau maximum pas dépassé ;
+  - prérequis faits (un seul de la liste « single », tous ceux du groupe) ;
+  - quête parente en cours ;
+  - ni la suite de la chaîne, ni une quête exclusive, faite ou prise ;
+  - quête d'introduction inutile si son but est fait ou pris ;
+  - quête bloquée tant qu'une autre est dans le journal ;
+  - fenêtres « jusqu'à » et « à partir de » ;
+  - métier et rang, réputation minimum et maximum, sort connu ou non.
+- **Masques de race** : les races Skyborne de Forever ont les bits 2³² et 2³³, trop grands pour `bit.band` (32 bits). Le test se fait par division.
+- **Zones** : la base range les apparitions par zone (AreaID), pas par carte. L'addon relie la zone à la carte par leur nom dans la langue du client (`C_Map.GetAreaInfo` et `C_Map.GetMapInfo`), sans les tables de Questie. Les coordonnées sont prises telles quelles, comme le fait Questie (il n'applique pas `EraToForever`).
+- **Seulement là où la carte est dévoilée** (option, décochée par défaut) : pas de « ! » sous le brouillard de la carte (`C_MapExplorationInfo.GetExploredAreaIDsAtPosition`). Les villes, sans brouillard, sont toujours montrées.
+- **Infobulle** : le nom du donneur en blanc, puis ses quêtes « [niveau] nom » avec la couleur de difficulté.
+- **Clic** : pose le point de destination du jeu sur le donneur, suivi par la flèche du jeu. Un second clic au même endroit l'enlève. C'est ce que fait le jeu sur ses propres « ! ».
+- **Limites connues** :
+  - la liste des quêtes cachées de Questie (quêtes retirées, JcJ disparues…) est dans Questie, pas dans QuestieDB ; seules les catégories d'événements sont écartées ;
+  - une compétence rangée sous un en-tête replié de la fenêtre des compétences n'est pas vue ;
+  - une faction jamais rencontrée compte pour 0 point de réputation.
 
-- Les quêtes d'un donjon sont celles dont `zoneOrSort` est la zone du donjon.
-- Sur la carte de zone, un petit badge à côté de l'entrée du donjon donne le nombre de quêtes disponibles.
-- Un clic sur le badge, ou le choix du donjon dans le menu du bouton, passe en **mode donjon**. La carte montre alors, à tous les zooms, les donneurs des quêtes disponibles de ce donjon, et met en avant celles déjà prises. Un nouveau clic, ou Échap, en sort.
-- Entrées des donjons : l'API du jeu si elle existe sur Forever, sinon une petite table d'une quarantaine d'entrées dans l'addon, écrite à la main.
+### 5.3 Débuts des quêtes des donjons (QuestieDB)
+
+Fait le 21/12 (`Data.lua`, `Offers.lua`, `DungeonPanel.lua`). Le choix se fait **par suite de quêtes** dans le volet des donjons à droite de la carte (5.4). Le sous-menu « une case par donjon » de la version 0.3.0 a été retiré (« pas terrible ») ; l'onglet sur le bord du journal de la 0.4.0 aussi (« pas bon du tout »).
+
+- **Les donjons** : Forever n'a pas de carte d'étage pour la plupart de ses donjons (commentaire de QuestieDB : « NOT native Forever floor maps »). La première version, fondée sur ces cartes, n'en trouvait aucun : le sous-menu restait vide (test en jeu du 21/12). Ils viennent maintenant de quatre sources, réunies par nom :
+  1. les entrées de donjon que la carte du jeu affiche (`C_EncounterJournal.GetDungeonEntrancesForMap`, sur les cartes de zone, sinon sur celles des continents), avec leur position ;
+  2. les cartes de type donjon, s'il y en a ;
+  3. les zones où un donneur de quête est dans une instance : QuestieDB note (-1, -1) pour une apparition dans une instance ;
+  4. les zones de quêtes dont un PNJ ou un objet à trouver est en (-1, -1) dans cette zone (la Prison, dont les quêtes se prennent à Hurlevent) ;
+  5. les champs de bataille du jeu (`C_PvP.GetBattlegroundInfo`), par leur nom.
+- **Vérifié sur les vraies données** : `Outils\questiedb.py` charge la QuestieDB installée hors du jeu (Lua 5.1, ses métadonnées lues dans le `.toc`, Base64, zlib et CBOR refaits en Python). Les sources 3 et 4 y trouvent 26 lieux :
+  - les donjons classiques et les raids (Zul'Gurub, Aile noire, Ahn'Qiraj, Naxxramas) ;
+  - les donjons de Forever (Cité de Dalaran, Prison d'Alcaz, Excavations des Paluns…) ;
+  - le Bassin d'Arathi, rangé à part grâce à la source 5 ;
+  - une erreur connue : le Tram des profondeurs.
+  Les autres donjons classiques viennent des entrées de la carte (source 1), en jeu.
+- **La recherche de groupe du jeu est la source principale** (`C_LFGList.GetAvailableActivities` et `GetActivityInfoTable`, comme `Blizzard_GroupFinder_VanillaStyle`). Ses catégories : 2 Donjons, 114 Raids, 118 JcJ. Chaque activité donne son nom et ses niveaux conseillés, qui deviennent les niveaux affichés.
+  - **Pourquoi** : au deuxième essai en jeu, la liste était vide (« Aucun donjon à quêtes trouvé »). Forever n'a pas de guide des donjons, donc les entrées de donjon de la carte (`C_EncounterJournal`) ne donnent rien.
+  - **Les ailes** (« Monastère Écarlate - Bibliothèque », « Temple d'Ahn'Qiraj ») confirment le donjon dont le nom est dans le leur, en mots entiers. Une zone de quêtes dont le nom est dans celui d'une activité devient un donjon.
+- **Raids par leurs quêtes** : au troisième essai en jeu, l'onglet Raids était vide. La recherche de groupe a donné 37 activités, mais aucun raid : elle ne propose sans doute les raids qu'aux personnages du niveau requis.
+  - **La règle** : une zone de quêtes qui n'est ni une carte de zone, ni un champ de bataille, ni un lieu de la recherche de groupe est un raid quand au moins 20 % de ses quêtes portent le drapeau RAID du jeu. Une zone d'instance (sources 3 et 4) l'est dès une quête de raid.
+  - **Sur QuestieDB de Forever** : Naxxramas 91/91, Onyxia 1/1, Aile noire 2/2, Ruines d'Ahn'Qiraj 1/1, Zul'Gurub 42/85, Cœur du Magma 2/7, Ahn'Qiraj 5/79 (instance). Le Mont Rochenoire (2/15, une zone) n'est pas un raid ; les champs de bataille (Alterac 70/86) restent à part.
+  - **Le Pic Rochenoire** (16/38) reste un donjon : une aile de donjon dans la recherche de groupe l'emporte sur ses quêtes de raid.
+- **Donjons à plusieurs ailes** (demande du 21/12 : « Monastère écarlate il y a 4 donjons pas 1 ») : quand la recherche de groupe donne plusieurs ailes (Monastère Écarlate : Cimetière, Bibliothèque, Armurerie, Cathédrale ; Pic Rochenoire inférieur et supérieur ; Hache-Tripes…), le donjon est montré aile par aile, avec leurs noms et niveaux.
+  - **QuestieDB ne dit pas l'aile d'une quête** : toutes les quêtes et tous les boss du Monastère sont dans la zone 796. Ses sous-zones (10008 Bibliothèque…) ne servent qu'aux étages de Questie.
+  - **Répartition** (`WingOf`), d'après les cibles de chaque quête :
+    - PNJ à tuer : le plus haut niveau (la quête finit là : « Au nom de la Lumière » va à la Cathédrale) ;
+    - objet : le premier PNJ qui le laisse tomber (« La vengeance de Vorrel » va au Cimetière) ;
+    - sans cible connue : le niveau de la quête ;
+    - une quête de raid va à l'aile raid s'il y en a une (Pic Rochenoire supérieur).
+    L'aile retenue est celle dont les niveaux conseillés contiennent ce niveau et dont le milieu en est le plus proche. Elle peut se tromper pour les quêtes sans cible (les livres de la Bibliothèque).
+  - Des ailes aux mêmes niveaux (Stratholme ?) ne se départagent pas : elles restent un seul donjon. Une aile sans quête est montrée quand même, sans « 0/0 ».
+- **Seuls les lieux confirmés par le jeu sont listés** (demande du 21/12 : « que les donjons, pas les raids, pas les arènes JcJ ou autres ») : par la recherche de groupe, une entrée de donjon sur la carte, ou une carte de donjon. Les zones d'instance vues dans QuestieDB seule (Bassin Arathi, Tram des profondeurs, Cité de Dalaran au premier essai en jeu) servent seulement à repérer les quêtes JcJ.
+- **Noms souples** (`LooseKey`) : sans apostrophes, ponctuation ni petits mots (de, du, des, la, le, les, l', d'). « Bassin d'Arathi » = « Bassin Arathi », ce qui manquait au premier essai pour reconnaître le champ de bataille.
+- **Champs de bataille** : `C_PvP.GetBattlegroundInfo`, sinon l'API classique `GetBattlegroundInfo`.
+- **Sections** (`category`), avec les noms du jeu :
+  - **Champs de bataille** : source 5 ;
+  - **Arènes** : le nom contient « arène » ou « arena » ; QuestieDB de Forever n'a aucune quête d'arène, la section reste donc vide pour l'instant ;
+  - **Raids** : icône `Raid` de l'entrée, sinon au moins 40 % de quêtes avec le drapeau « raid » (Zul'Gurub 49 %, Naxxramas 100 %) ;
+  - **Donjons** : le reste.
+- **Noms** : comparés sans tenir compte des majuscules, accentuées comprises, ni des espaces. On n'utilise pas `string.lower`, qui suit la langue du système et peut abîmer l'UTF-8. Une aile sans quête (« Monastère Écarlate : Bibliothèque ») donne son entrée au donjon dont le nom commence le sien.
+- **Clé d'un donjon** : un numéro du jeu, qui ne dépend pas de la langue (`ej:63`, `map:291`, `area:1581` ou `bg:1`, selon la première source qui l'a trouvé).
+- **Ses quêtes** sont celles de QuestieDB dont la zone (`zoneOrSort`) porte le nom du donjon. Aucune liste n'est écrite à la main ni copiée de Questie. Les niveaux affichés « [17-26] » sont ceux de ses quêtes, sans celles à plus de 10 niveaux du niveau du milieu (le « [1-60] » du premier essai ; Rochenoire passe à 52-60), et la liste est triée par niveau.
+- **Suites de quêtes** (demande du 21/12 : « que les débuts de quête avec un (1/3) ») : B suit A quand A le dit (`nextQuestInChain`) ou quand A est un prérequis de B (`preQuestSingle`, `preQuestGroup`), parmi les quêtes du donjon. Une ligne par suite : le nom de l'étape où on en est, ou qu'on doit prendre (demande du 21/12 : « toujours voir le nom de l'étape »), et « (étape en cours / étapes) ». Vérifié sur la vraie QuestieDB : 43 quêtes des Profondeurs de Rochenoire en 22 suites, par exemple « Maréchal Windsor > … > Évasion ! » (5 étapes).
+- **Quêtes à faire avant, hors du donjon** (demande du 21/12 : « Une connaissance d'Austrivage si elle doit être faite pour le donjon ») : chaque suite remonte jusqu'à son vrai début.
+  - **La remontée** suit un prérequis « single » (le premier qui convient au personnage), ceux du groupe (par niveau), sinon la quête qui annonce celle-ci (`nextQuestInChain`, relevé à la lecture). Au plus 10 étapes.
+  - **Un prérequis partagé : une ligne par étape à prendre, sans hiérarchie** (demande du 21/12 : « une fois la quête validée les deux suivantes apparaissent » ; deux essais refusés avant : les suites mises bout à bout, puis un début commun avec des branches en retrait). Des suites qui partagent un prérequis, même lointain, sont gardées ensemble. Tant qu'elles en sont à la même quête, elles n'ont qu'une ligne, au nom de cette quête, et son compteur va jusqu'au bout de la plus longue. La quête partagée validée, les suivantes apparaissent chacune sur sa ligne, au même niveau que les autres. Exemple réel, la Cité Submergée : « [33] La seconde rébellion (1/6) » jusqu'à « Une connaissance d'Austrivage (5/6) », puis « Cap sur les eaux troubles (6/6) » et « Les magies de la cité Submergée (6/6) ».
+    - La case de la ligne commune prend toutes ses suites. Une fois séparées, chaque ligne garde sa case ; une étape faite, partagée, ne compte plus dans l'état des cases.
+    - L'infobulle de la ligne commune : ses étapes, puis « Puis : » et la quête qui suit dans chaque suite.
+    - « finies / suites » du donjon compte chaque suite de bout en bout (Cité Submergée : 2).
+  - **Sur QuestieDB de Forever** : « Cap sur les eaux troubles » (Cité Submergée) devient la suite Mauvaise médecine > Le mystère de Kurzen > Sorcellerie troll > Une connaissance d'Austrivage > Cap sur les eaux troubles (5 étapes, Strangleronce).
+  - Une suite cochée montre aussi ses prérequis sur la carte (`Data.Steps`), avec le tourbillon du donjon.
+- **Suite choisie** : toutes ses étapes à venir sont choisies ; quand l'une peut être prise, son donneur apparaît sur toutes les cartes (zone, continent, monde). L'infobulle nomme le donjon. Sur la carte de zone, ces quêtes s'ajoutent aux autres sans doublon.
+- Les quêtes choisies sont gardées **par personnage** (`QuestLanternCharDB.quests`), puisque les personnages n'ont pas le même niveau.
+- **Icône** (demandée le 21/12) : toute quête de donjon, cochée ou non, a le tourbillon de l'entrée de son donjon. C'est l'`atlasName` que la carte donne à l'entrée : `Dungeon` (bleu), ou `Raid` pour un raid ; `Dungeon` si l'entrée n'est pas connue. Un petit « ! » est posé dessus : c'est un début de quête, pas l'entrée. Un repère qui réunit une quête de donjon et d'autres quêtes prend le tourbillon.
+- **Donneur dans le donjon** : montré à l'entrée du donjon (zone, continent, monde) ; l'infobulle précise « dans le donjon ». Sans entrée connue, il n'est pas montré.
+- `/ql info`, et le volet quand il est vide, disent combien de donjons et de raids sont listés, et combien chaque source en a trouvé.
+
+### 5.5 Dons d'étoffe et quêtes JcJ (options)
+
+Fait le 21/12, à la demande.
+
+- **Masquer les dons d'étoffe** : une quête est un don si elle est rangée dans une zone (pas une quête de classe ou de métier), ne demande que de l'étoffe (lin, laine, soie, tisse-mage, étoffe runique : cinq objets du jeu), rien à tuer ni à trouver, et rapporte de la réputation. Sur QuestieDB de Forever : 52 quêtes (« Un don de laine », « Encore de l'étoffe runique »…). La classe d'objet ne suffit pas : l'étoffe y est une « marchandise » comme les autres.
+- **Masquer les quêtes JcJ** : les quêtes des champs de bataille et des arènes (sections 5.3), sur la carte, et leurs sections dans l'onglet Donjons.
+- Les deux options sont décochées par défaut, dans le menu du bouton et dans la page d'options.
 
 ### 5.4 Interface
 
-- **Un bouton** au bord de la carte, dans le style du jeu, avec un menu :
-  - Quêtes en cours
-  - Quêtes disponibles
-  - Quêtes grises
-  - Donjon… (sous-menu des donjons par niveau, avec le nombre de quêtes)
+Fait le 21/12 (`Menu.lua`, `DungeonTab.lua`, `Settings.lua`).
+
+- **Un bouton rond** dans le style du jeu, avec l'icône de l'addon. Il se range sous les boutons natifs du coin haut-droit de la carte : filtres, puis épingle, tous les 32 pixels (`AddOverlayFrames` de Blizzard). Son menu utilise le système de menus du jeu (`MenuUtil`) :
+  - Quêtes en cours (continents et monde)
+  - Quêtes disponibles ; sans QuestieDB, l'entrée est grisée et son infobulle dit d'installer QuestieDB
+  - Seulement là où la carte est dévoilée ; grisée si les quêtes disponibles sont coupées
+  - Quêtes grises (pour la zone comme pour les donjons)
+  - Masquer les dons d'étoffe, Masquer les quêtes JcJ (5.5)
+  - Donjons… : ouvre la carte et le volet des donjons
+  - Options… : ouvre la page de l'addon dans les options du jeu
+- **Volet des donjons** (refait le 21/12 après le premier essai en jeu : pas d'icônes sur le bord droit, un volet qui s'ajoute à droite, un bouton dans la barre de titre) :
+  - **Le bouton** : le tourbillon des donjons, dans la barre de titre de la carte. Il est à gauche de l'icône de Forever Auction, elle-même posée à gauche du bouton agrandir ; à gauche du bouton agrandir si Forever Auction n'est pas chargé. Il est replacé à chaque ouverture de la carte, comme le fait Forever Auction. Un clic ouvre ou ferme le volet ; Maj+clic le remet contre la carte.
+  - **Le volet** : de la même famille que celui de Forever Auction (`BasicFrameTemplateWithInset`, à l'échelle de la carte). Il est accroché à droite de la carte, à droite du volet de Forever Auction s'il y est ouvert. Il va à gauche de la carte quand l'écran manque de place, et dedans quand la carte prend l'écran. On le déplace par sa barre de titre, et sa place est gardée par rapport à la carte. Il s'ouvre et se ferme avec la carte (`panelShown`).
+  - **Deux onglets du jeu en bas** (`PanelTabButtonTemplate`) : Donjons et Raids (`panelTab`).
+  - **Aspect du journal de quêtes de la carte** (demande du 21/12 « améliore la qualité de l'affichage », d'après `QuestMapFrame.xml`) :
+    - le volet fait 400 de large, comme celui de Forever Auction ;
+    - fond du journal (`QuestLog-main-background`) ;
+    - petite case carrée à coche jaune (`questlog-icon-ticksquare`, `questlog-icon-checkmark-yellow`) au lieu des grosses cases ;
+    - lueur jaune des lignes au survol (`questlog-quest-glow-yellow`) ;
+    - un léger espace entre les en-têtes.
+  - **Case « Donjon bas niveau »** en haut (`showLowDungeons`, décochée par défaut, demande du 21/12 ; d'abord appelée « Donjons trop bas », renommée à la demande) : décochée, les donjons gris pour le personnage sont cachés ; cochée, tout est montré. Si tout est caché, le volet le dit.
+    - **Gris** se juge sur le même niveau que la couleur, celui du milieu de la fourchette, avec la règle du jeu pour une quête grise (`GetQuestGreenRange`). Avant, la case jugeait sur le haut de la fourchette : La Prison (24-32) était grise sans être cachée.
+  - **Chaque donjon** est un en-tête du journal (`ListHeaderVisualTemplate`, « + » / « − »). Il a :
+    - une case à trois états (aucune suite choisie, certaines avec une coche grise, toutes), sans case quand tout est fini ;
+    - son nom sur une ligne, coupé « … » s'il est trop long (nom entier en infobulle), dans la **couleur de difficulté** du niveau au milieu de sa fourchette, comme une quête (demande du 21/12), blanc au survol ;
+    - en colonnes : ses niveaux, en gris, et « suites finies / suites » (en vert quand tout est fini). Avant, les niveaux étaient collés au nom et les noms longs passaient sur deux lignes.
+  - **Chaque suite** est une ligne comme celles du journal :
+    - l'état de l'étape en cours à gauche : coche verte (finie), « ? » (à rendre) et « … » (en cours, dans le journal) sur la pastille ronde du journal (`UI-QuestPoi-QuestNumber`, icône à sa taille ; d'abord sans pastille, les « … » n'étaient que trois points illisibles), « ! » (à moitié transparent si grise) ; « ! » gris quand seul le niveau manque (on sait où la prendre, elle viendra) ; cadenas pour une quête à faire avant ou une autre condition. Au début, le cadenas servait aussi pour le niveau, ce qui faisait croire à un début inconnu (« Apportez la Lumière », niveau 39) ;
+    - « [niveau] nom de l'étape en cours » dans la couleur de difficulté, un petit tourbillon (l'icône du donjon ou du raid) si elle se fait dans le donjon (demande du 21/12 ; pas pour une quête à faire avant, hors du donjon), suivi de « (étape / étapes) » en gris. Le tourbillon marque aussi les étapes de donjon dans l'infobulle ;
+    - à droite, la case : montrer ses étapes à venir sur la carte. Une suite finie n'a pas de case (demande du 21/12).
+  - **Infobulle d'une suite** : toutes les étapes jusqu'à la fin, chacune avec son état ; puis le donneur de l'étape en cours et son lieu (« dans l'instance »), et son état ou la raison d'un blocage (« Niveau 30 requis », « D'abord : … »).
+  - **Clic sur une suite** (demande du 21/12) : la carte s'ouvre sur la région du donneur de l'étape en cours (`Data.Locate` ; l'entrée du donjon pour un donneur dans l'instance, si on la connaît), et sa position brille 5 secondes (`Ping.lua` : la lueur des quêtes du jeu, `UI-QuestPoi-OuterGlow`, qui pulse ; un repère à nous, sans souris). Sans lieu connu, le jeu affiche « Lieu du donneur inconnu (dans l'instance ?) ».
+- **Page Options > AddOns > Quest Lantern** : les mêmes cases que le menu, en réglages « proxy » du jeu (`Settings.RegisterProxySetting`). Le menu prévient la page quand il change une case (`Settings.NotifyUpdate`).
 - Rien sur la minicarte, pas de traqueur, pas de message dans le chat.
-- Commande `/ql` : au lot 1, elle allume ou éteint l'affichage ; avec le bouton (lot 2), elle ouvrira le menu.
-- Réglages enregistrés pour le compte.
+- `/ql` ouvre le même menu sous la souris. `/ql info` donne l'état de l'addon pour un rapport : QuestieDB, avancement de la lecture, zones reliées, donjons par source et quêtes disponibles de la carte ouverte.
+- Réglages du compte (`QuestLanternDB` : `enabled`, `available`, `exploredOnly`, `trivial`, `hideCloth`, `hidePvP`, `panelShown`, `panelTab`, `panelOffset`, `showLowDungeons`) ; quêtes de donjon choisies par personnage (`QuestLanternCharDB.quests`).
 - Textes en français et en anglais, comme Track Keeper (`T(fr, en)`).
 
 ## 6. Pièges connus
@@ -129,8 +241,14 @@ Tests hors du jeu avec lupa, comme Forever Auction : `python -I Outils\lua_test.
 
 | Lot | Contenu | Vérification |
 |---|---|---|
-| 0 | Squelette : dossier, `.toc`, textes FR/EN, `install.cmd`, git, tests, icône | **Fait le 21/12** ; installé, pas encore vu en jeu |
-| 1 | Quêtes en cours sur le continent et le monde (5.1) | **Écrit le 21/12** (22 tests hors du jeu) ; capture en jeu attendue, carte dézoomée |
-| 2 | Quêtes disponibles dans la zone (5.2), QuestieDB facultative | Capture d'une zone de ton niveau |
-| 3 | Débuts des quêtes d'un donjon (5.3) | Capture en mode donjon |
+| 0 | Squelette : dossier, `.toc`, textes FR/EN, `install.cmd`, git, tests, icône | **Fait le 21/12** ; **testé en jeu le 22/12** (commité le 21/12) |
+| 1 | Quêtes en cours sur le continent et le monde (5.1) | **Écrit le 21/12** (22 tests hors du jeu) ; **testé en jeu le 22/12** (commité le 21/12) |
+| 2 | Quêtes disponibles dans la zone (5.2), QuestieDB facultative, bouton et menu (5.4) | **Écrit le 21/12** (58 tests hors du jeu en tout) ; **testé en jeu le 22/12, commité** |
+| 3 | Débuts des quêtes des donjons (5.3), case « dévoilée », page d'options (5.4) ; version 0.3.0 | **Écrit le 21/12** ; le premier test en jeu ne trouvait aucun donjon, détection refaite ; **testé en jeu le 22/12, commité** |
+| 3 bis | Onglet Donjons sur le bord du journal, options étoffe et JcJ ; version 0.4.0 | Écrit le 21/12 ; essai en jeu : « pas bon du tout » ; remplacé par le volet (3 ter), commité avec lui |
+| 3 ter | Volet des donjons à droite de la carte, bouton dans la barre de titre, onglets Donjons et Raids, une ligne par suite (1/3), seuls les lieux confirmés par le jeu (5.3, 5.4) ; version 0.5.0 | Écrit le 21/12 ; essai en jeu : volet vide, faute d'entrées de donjon sur Forever. Confirmation refaite par la recherche de groupe (99 tests hors du jeu) ; **testé en jeu le 22/12, commité** |
+| 3 quater | Volet aux couleurs du journal : nom sur une ligne, niveaux et progrès en colonnes, couleur de difficulté, case « Donjon bas niveau », pas de case sur une suite finie ; version 0.5.0 | **Écrit le 21/12** (102 tests hors du jeu). Le volet rempli par la recherche de groupe a été vu en jeu ; **testé en jeu le 22/12, commité** |
+| 3 quinquies | Raids reconnus par leurs quêtes de raid, la recherche de groupe ne les proposant pas à ce niveau ; version 0.5.0 | **Écrit le 21/12** (105 tests hors du jeu, règle tirée des vraies données) ; **testé en jeu le 22/12, commité** |
+| 3 sexies | Suites remontées jusqu'à leurs prérequis hors du donjon ; clic sur une suite : la région du donneur, qui brille ; version 0.5.0 | **Écrit le 21/12** (110 tests hors du jeu, prérequis vérifiés sur la vraie QuestieDB) ; **testé en jeu le 22/12, commité** |
+| 3 septies | Ailes séparées (Monastère Écarlate en 4), petit tourbillon après le nom des quêtes de donjon, « ! » gris pour un blocage de niveau, pastille du journal, suites qui partagent un prérequis : une ligne tant qu'elles en sont à la même quête, puis une chacune ; chaque ligne au nom de l'étape en cours ; version 0.5.0 | **Écrit le 21/12** (121 tests hors du jeu) ; **testé en jeu le 22/12, commité** |
 | 4 | Publication CurseForge : nom, page, images, dépendance QuestieDB | Page relue avant envoi |

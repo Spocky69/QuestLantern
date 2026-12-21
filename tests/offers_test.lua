@@ -1,0 +1,219 @@
+-- Tests des quêtes disponibles sur la carte de zone (Offers.lua), avec
+-- l'addon entier, une fausse carte du monde (ui.lua) et une fausse QuestieDB.
+
+dofile(TESTS_ROOT .. "/fixtures.lua")
+dofile(TESTS_ROOT .. "/ui.lua")
+local ELWYNN, AREA_ELWYNN = World.ELWYNN, World.AREA_ELWYNN
+
+local function Npc(id, fields)
+    World.db.npcs[id] = fields
+end
+
+local function Quest(id, fields)
+    World.db.quests[id] = fields
+end
+
+-- L'addon connecté avec QuestieDB, la carte d'Elwynn ouverte ; quests()
+-- remplit la base avant que l'addon la lise.
+local function Start(quests)
+    local ns, map = UI.start(true)
+    quests()
+    map.mapID = World.ELWYNN
+    UI.runTimers() -- lecture de la base programmée à la connexion
+    UI.runOnUpdate()
+    UI.runTimers()
+    return ns, map
+end
+
+local function Offers(map)
+    map.providers[2]:RefreshAllData()
+    return UI.pins(map, OFFER_PIN)
+end
+
+local function Wolves()
+    Npc(1, { name = "Maréchal Dughan", spawns = { [AREA_ELWYNN] = { { 42, 66 } } } })
+    Quest(100, { name = "Les loups", questLevel = 8, startedBy = { { 1 } } })
+end
+
+-- ---------------------------------------------------------------------------
+
+test("connexion : la base est lue en tâche de fond, puis les « ! » paraissent", function()
+    local ns, map = Start(Wolves)
+    local pins = UI.pins(map, OFFER_PIN)
+    expectEqual(#pins, 1, "un « ! »")
+    expectEqual(ns.Data.index ~= nil, true, "index prêt")
+    expectNear(pins[1].x, 0.42, "x")
+    expectNear(pins[1].y, 0.66, "y")
+    expectEqual(pins[1].Icon.atlas, "QuestNormal", "« ! » du jeu")
+    expectEqual(pins[1].Icon.alpha, 1)
+    expectEqual(pins[1].Count.shown, false)
+    expectEqual(pins[1].frameLevel, "PIN_FRAME_LEVEL_QUEST_OFFER")
+end)
+
+test("carte ouverte avant la fin de la lecture : les « ! » arrivent ensuite", function()
+    local _, map = UI.start(true)
+    Wolves()
+    map.mapID = ELWYNN
+    expectEqual(#Offers(map), 0, "base pas encore lue")
+    UI.runOnUpdate()
+    UI.runTimers()
+    expectEqual(#UI.pins(map, OFFER_PIN), 1)
+end)
+
+test("même donneur : un seul « ! » avec le nombre ; l'infobulle par donneur", function()
+    local _, map = Start(function()
+        Wolves()
+        Quest(101, { name = "Le colis", questLevel = 9, startedBy = { { 1 } } })
+    end)
+    local pins = Offers(map)
+    expectEqual(#pins, 1)
+    expectEqual(pins[1].Count.text, "2")
+    pins[1]:OnMouseEnter()
+    local lines = GameTooltip.lines
+    expectEqual(lines[1], "Maréchal Dughan", "le donneur")
+    expectEqual(GameTooltip.colors[1], 1, "en blanc")
+    expectEqual(lines[2], "[QuestNormal] [8] Les loups")
+    expectEqual(GameTooltip.colors[2], 8, "couleur de difficulté du niveau 8")
+    expectEqual(lines[3], "[QuestNormal] [9] Le colis")
+    expectEqual(lines[4], "Clic : point de destination")
+end)
+
+test("quête répétable : le « ! » bleu du jeu", function()
+    local _, map = Start(function()
+        Npc(1, { spawns = { [AREA_ELWYNN] = { { 50, 50 } } } })
+        Quest(100, { specialFlags = 1, startedBy = { { 1 } } })
+    end)
+    expectEqual(Offers(map)[1].Icon.atlas, "UI-QuestPoiRecurring-QuestBang")
+end)
+
+test("quêtes grises : avec l'option, à moitié transparentes comme dans le jeu", function()
+    local ns, map = Start(function()
+        Npc(1, { spawns = { [AREA_ELWYNN] = { { 50, 50 } } } })
+        Quest(100, { questLevel = 2, startedBy = { { 1 } } })
+    end)
+    expectEqual(#Offers(map), 0, "cachées par défaut")
+    ns.SetOption("trivial", true)
+    local pins = UI.pins(map, OFFER_PIN)
+    expectEqual(#pins, 1)
+    expectEqual(pins[1].Icon.alpha, 0.5)
+end)
+
+test("clic : point de destination du jeu sur le donneur, puis retiré", function()
+    local _, map = Start(Wolves)
+    local pin = Offers(map)[1]
+    pin:OnMouseClickAction("RightButton")
+    expectEqual(World.userWaypoint, nil, "clic droit : laissé à la carte")
+    pin:OnMouseClickAction("LeftButton")
+    expectEqual(World.userWaypoint.uiMapID, ELWYNN)
+    expectNear(World.userWaypoint.position.x, 0.42, "x")
+    expectEqual(World.trackingUserWaypoint, true, "suivi par la flèche du jeu")
+    pin:OnMouseClickAction("LeftButton")
+    expectEqual(World.userWaypoint, nil, "second clic")
+end)
+
+test("quête acceptée : son « ! » disparaît", function()
+    local _, map = Start(Wolves)
+    expectEqual(#Offers(map), 1)
+    World.player.log = { 100 }
+    UI.fire("QUEST_ACCEPTED", 100)
+    UI.runTimers()
+    expectEqual(#UI.pins(map, OFFER_PIN), 0)
+end)
+
+test("seulement sur la carte de zone, et selon l'option", function()
+    local ns, map = Start(Wolves)
+    map:SetMapID(World.EK)
+    expectEqual(#UI.pins(map, OFFER_PIN), 0, "continent")
+    map:SetMapID(ELWYNN)
+    expectEqual(#UI.pins(map, OFFER_PIN), 1, "retour sur la zone")
+    ns.SetOption("available", false)
+    expectEqual(#UI.pins(map, OFFER_PIN), 0, "option coupée")
+end)
+
+test("donjon coché : son donneur sur le continent, l'infobulle nomme le donjon", function()
+    local ns, map = Start(function()
+        Npc(10, { name = "Gryan", spawns = { [World.AREA_WESTFALL] = { { 50, 50 } } } })
+        Quest(200, { name = "Le Défias rouge", questLevel = 17, zoneOrSort = World.AREA_DEADMINES, startedBy = { { 10 } } })
+    end)
+    map:SetMapID(World.EK)
+    expectEqual(#UI.pins(map, OFFER_PIN), 0, "rien de coché : pas de « ! » sur le continent")
+    ns.SetQuestSelected(200, true)
+    local pins = UI.pins(map, OFFER_PIN)
+    expectEqual(#pins, 1)
+    expectNear(pins[1].x, 0.40, "Marche de l'Ouest sur le continent")
+    pins[1]:OnMouseEnter()
+    expectEqual(GameTooltip.lines[1], "Gryan")
+    expectEqual(GameTooltip.lines[2], "[QuestNormal] [17] Le Défias rouge")
+    expectEqual(GameTooltip.lines[3], "      [Dungeon] Les Mortemines")
+end)
+
+test("donneur dans le donjon : à l'entrée, l'infobulle le dit", function()
+    local ns, map = Start(function()
+        World.noDungeonMaps = true
+        World.entrances[World.WESTFALL] = { { name = "Les Mortemines", journalInstanceID = 63, position = { x = 0.42, y = 0.72 } } }
+        Npc(11, { name = "Prisonnier", spawns = { [World.AREA_DEADMINES] = { { -1, -1 } } } })
+        Quest(201, { name = "Évasion", questLevel = 20, zoneOrSort = World.AREA_DEADMINES, startedBy = { { 11 } } })
+    end)
+    map:SetMapID(World.WESTFALL)
+    ns.SetQuestSelected(201, true)
+    local pins = UI.pins(map, OFFER_PIN)
+    expectEqual(#pins, 1)
+    expectNear(pins[1].x, 0.42, "à l'entrée")
+    pins[1]:OnMouseEnter()
+    expectEqual(GameTooltip.lines[3], "      [Dungeon] Les Mortemines (dans le donjon)")
+end)
+
+-- ---------------------------------------------------------------------------
+-- Icône des quêtes de donjon
+
+local function DeadminesEntrance(atlas)
+    World.noDungeonMaps = true
+    World.entrances[World.WESTFALL] = {
+        { name = "Les Mortemines", journalInstanceID = 63, atlasName = atlas, position = { x = 0.42, y = 0.72 } },
+    }
+    Npc(10, { name = "Gryan", spawns = { [World.AREA_WESTFALL] = { { 50, 50 } } } })
+    Quest(200, { name = "Le Défias rouge", questLevel = 17, zoneOrSort = World.AREA_DEADMINES, startedBy = { { 10 } } })
+end
+
+test("quête de donjon : le tourbillon de l'entrée, avec un petit « ! », même sans cocher le donjon", function()
+    local _, map = Start(function()
+        DeadminesEntrance("Dungeon")
+    end)
+    map:SetMapID(World.WESTFALL)
+    local pins = UI.pins(map, OFFER_PIN)
+    expectEqual(#pins, 1)
+    expectEqual(pins[1].Swirl.shown, true, "tourbillon")
+    expectEqual(pins[1].Swirl.atlas, "Dungeon")
+    expectEqual(pins[1].Badge.shown, true, "petit « ! »")
+    expectEqual(pins[1].Icon.shown, false, "pas le « ! » ordinaire")
+    pins[1]:OnMouseEnter()
+    expectEqual(GameTooltip.lines[3], "      [Dungeon] Les Mortemines")
+end)
+
+test("quête de raid : l'icône que la carte donne à l'entrée du raid", function()
+    local _, map = Start(function()
+        DeadminesEntrance("Raid")
+    end)
+    map:SetMapID(World.WESTFALL)
+    expectEqual(UI.pins(map, OFFER_PIN)[1].Swirl.atlas, "Raid")
+end)
+
+test("même donneur, quête de zone et quête de donjon : le tourbillon, avec le nombre", function()
+    local _, map = Start(function()
+        DeadminesEntrance(nil)
+        Quest(203, { name = "Les gnolls", questLevel = 15, startedBy = { { 10 } } })
+    end)
+    map:SetMapID(World.WESTFALL)
+    local pins = UI.pins(map, OFFER_PIN)
+    expectEqual(#pins, 1)
+    expectEqual(pins[1].Swirl.atlas, "Dungeon", "icône par défaut")
+    expectEqual(pins[1].Count.text, "2")
+end)
+
+test("quête ordinaire : le « ! » du jeu, sans tourbillon", function()
+    local _, map = Start(Wolves)
+    local pin = Offers(map)[1]
+    expectEqual(pin.Icon.shown, true)
+    expectEqual(pin.Swirl.shown, false)
+    expectEqual(pin.Badge.shown, false)
+end)

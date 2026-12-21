@@ -40,4 +40,69 @@
 			</Layer>
 		</Layers>
 	</Frame>
+
+	<!--
+		Repère d'une quête disponible (ou d'un groupe) sur la carte d'une zone :
+		le « ! » du jeu (QuestOfferPinTemplate, 22 x 22, atlas QuestNormal).
+	-->
+	<Frame name="QuestLanternOfferPinTemplate" mixin="QuestLanternOfferPinMixin" enableMouse="true" virtual="true">
+		<Size x="22" y="22"/>
+		<Layers>
+			<Layer level="ARTWORK">
+				<Texture parentKey="Icon" atlas="QuestNormal" setAllPoints="true"/>
+				<!-- Quête de donjon : le tourbillon de l'entrée du donjon, à sa taille. -->
+				<Texture parentKey="Swirl" hidden="true">
+					<Anchors>
+						<Anchor point="CENTER"/>
+					</Anchors>
+				</Texture>
+			</Layer>
+			<Layer level="ARTWORK" textureSubLevel="1">
+				<!-- Petit « ! » sur le tourbillon : un début de quête, pas l'entrée. -->
+				<Texture parentKey="Badge" atlas="QuestNormal" hidden="true">
+					<Size x="12" y="12"/>
+					<Anchors>
+						<Anchor point="TOPRIGHT" x="4" y="4"/>
+					</Anchors>
+				</Texture>
+			</Layer>
+			<Layer level="OVERLAY">
+				<FontString parentKey="Count" inherits="NumberFontNormalSmall" justifyH="RIGHT" hidden="true">
+					<Anchors>
+						<Anchor point="BOTTOMRIGHT" x="6" y="-4"/>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+	</Frame>
+
+	<!--
+		Lueur qui pulse sur la carte quelques secondes (Ping.lua) : la lueur des
+		quêtes du jeu. Pas de souris : les clics passent à la carte.
+	-->
+	<Frame name="QuestLanternPingPinTemplate" mixin="QuestLanternPingPinMixin" virtual="true">
+		<Size x="64" y="64"/>
+		<Layers>
+			<Layer level="OVERLAY">
+				<Texture parentKey="Glow" atlas="UI-QuestPoi-OuterGlow" alphaMode="ADD">
+					<Size x="64" y="64"/>
+					<Anchors>
+						<Anchor point="CENTER"/>
+					</Anchors>
+				</Texture>
+				<Texture parentKey="Core" atlas="UI-QuestPoi-InnerGlow" alphaMode="ADD">
+					<Size x="28" y="28"/>
+					<Anchors>
+						<Anchor point="CENTER"/>
+					</Anchors>
+				</Texture>
+			</Layer>
+		</Layers>
+		<Animations>
+			<AnimationGroup parentKey="Pulse" looping="REPEAT">
+				<Scale childKey="Glow" fromScaleX="0.5" fromScaleY="0.5" toScaleX="1.3" toScaleY="1.3" duration="0.9" order="1"/>
+				<Alpha childKey="Glow" fromAlpha="1" toAlpha="0.15" duration="0.9" order="1"/>
+			</AnimationGroup>
+		</Animations>
+	</Frame>
 </Ui>

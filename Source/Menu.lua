@@ -1,0 +1,227 @@
+-- Menu.lua : le bouton rond de l'addon sur la carte du monde, son menu, et la
+-- commande /ql. Les mêmes réglages sont dans Options > AddOns (Settings.lua).
+--
+-- Le bouton se range sous les boutons du coin haut-droit de la carte
+-- (filtres, épingle : Blizzard_WorldMap.lua, AddOverlayFrames), avec l'aspect
+-- des boutons ronds du jeu. C'est un cadre à nous : aucun cadre ni menu de
+-- Blizzard n'est modifié.
+local _, ns = ...
+
+local Data, T = ns.Data, ns.T
+
+local format = string.format
+
+local DUNGEON_MENU_HEIGHT = 480 -- au-delà, le sous-menu des donjons défile
+
+-- ---------------------------------------------------------------------------
+-- Réglages
+
+local function OnIndexReady()
+    ns.RefreshAll()
+end
+
+function ns.SetOption(key, value)
+    ns.db[key] = value
+    if key == "available" and value then
+        Data.BuildIndex(OnIndexReady)
+    end
+    ns.NotifySetting(key)
+    ns.RefreshAll()
+end
+
+local function Toggle(key)
+    return function()
+        ns.SetOption(key, not ns.db[key])
+    end
+end
+
+local function Tooltip(text)
+    return function(tooltip, description)
+        GameTooltip_SetTitle(tooltip, MenuUtil.GetElementText(description))
+        GameTooltip_AddNormalLine(tooltip, text)
+    end
+end
+
+-- Ce que chaque source de donjons a trouvé (/ql info, volet vide).
+function ns.DungeonSources()
+    local stats = Data.dungeonStats or {}
+    return format(T("Donjons %d, raids %d. Trouvés par la recherche de groupe %d, les entrées %d, les cartes %d, les instances %d, les champs de bataille %d, les quêtes de raid %d.",
+        "Dungeons %d, raids %d. Found by the group finder %d, entrances %d, maps %d, instances %d, battlegrounds %d, raid quests %d."),
+        #Data.Dungeons("dungeon"), #Data.Dungeons("raid"), stats.groupfinder or 0, stats.entrances or 0,
+        stats.maps or 0, stats.areas or 0, stats.battlegrounds or 0, stats.raids or 0)
+end
+
+-- ---------------------------------------------------------------------------
+-- Menu
+
+-- « Donjons… » : la liste des donjons et de leurs quêtes, dans le volet à
+-- droite de la carte (DungeonPanel.lua).
+local function AddDungeons(root, hasData)
+    local button = root:CreateButton(T("Donjons…", "Dungeons…"), function()
+        ns.OpenDungeonPanel()
+    end)
+    button:SetTooltip(Tooltip(T(
+        "La liste des donjons et de leurs quêtes : faites ou non, et celles à montrer sur la carte.",
+        "The list of dungeons and their quests: done or not, and which to show on the map.")))
+    button:SetEnabled(hasData)
+end
+
+function ns.MenuGenerator(_, root)
+    root:CreateTitle("Quest Lantern")
+
+    root:CreateCheckbox(T("Quêtes en cours", "Current quests"), function()
+        return ns.db.enabled
+    end, Toggle("enabled")):SetTooltip(Tooltip(T(
+        "Sur les cartes des continents et du monde.",
+        "On the continent and world maps.")))
+
+    local hasData = Data.Lib() ~= nil
+    local available = root:CreateCheckbox(
+        hasData and T("Quêtes disponibles", "Available quests")
+            or T("Quêtes disponibles (demande QuestieDB)", "Available quests (needs QuestieDB)"),
+        function()
+            return hasData and ns.db.available
+        end, Toggle("available"))
+    available:SetTooltip(Tooltip(hasData
+        and T("Les quêtes que tu peux prendre, sur la carte de la zone.",
+            "Quests you can pick up, on the zone map.")
+        or T("Installe l'addon QuestieDB pour les voir.", "Install the QuestieDB addon to see them.")))
+    available:SetEnabled(hasData)
+
+    local zoneOptions = hasData and ns.db.available
+    local explored = root:CreateCheckbox(T("Seulement là où la carte est dévoilée", "Only where the map is revealed"),
+        function()
+            return zoneOptions and ns.db.exploredOnly
+        end, Toggle("exploredOnly"))
+    explored:SetTooltip(Tooltip(T(
+        "Pas de « ! » sous le brouillard de la carte. Les villes sont toujours montrées.",
+        "No “!” under the map fog. Cities are always shown.")))
+    explored:SetEnabled(zoneOptions)
+
+    local trivial = root:CreateCheckbox(T("Quêtes grises", "Low-level quests"), function()
+        return hasData and ns.db.trivial
+    end, Toggle("trivial"))
+    trivial:SetTooltip(Tooltip(T(
+        "Aussi les quêtes trop basses pour rapporter de l'expérience.",
+        "Also quests too low to give experience.")))
+    trivial:SetEnabled(hasData)
+
+    local cloth = root:CreateCheckbox(T("Masquer les dons d'étoffe", "Hide cloth donations"), function()
+        return hasData and ns.db.hideCloth
+    end, Toggle("hideCloth"))
+    cloth:SetTooltip(Tooltip(T(
+        "Les quêtes des intendants qui demandent de l'étoffe (laine, soie, tisse-mage…) contre de la réputation.",
+        "Quartermaster quests asking for cloth (wool, silk, mageweave…) for reputation.")))
+    cloth:SetEnabled(hasData)
+
+    local pvp = root:CreateCheckbox(T("Masquer les quêtes JcJ", "Hide PvP quests"), function()
+        return hasData and ns.db.hidePvP
+    end, Toggle("hidePvP"))
+    pvp:SetTooltip(Tooltip(T(
+        "Les quêtes des champs de bataille et des arènes, sur la carte et dans l'onglet Donjons.",
+        "Battleground and arena quests, on the map and in the Dungeons tab.")))
+    pvp:SetEnabled(hasData)
+
+    AddDungeons(root, hasData)
+
+    root:CreateDivider()
+    root:CreateButton(T("Options…", "Options…"), function()
+        ns.OpenSettings()
+    end)
+end
+
+function ns.OpenMenu(owner)
+    MenuUtil.CreateContextMenu(owner or UIParent, ns.MenuGenerator)
+end
+
+-- ---------------------------------------------------------------------------
+-- Bouton de la carte
+
+local BUTTON_SIZE, BUTTON_GAP = 32, 32
+
+function ns.CreateMapButton()
+    if ns.button or not WorldMapFrame then
+        return ns.button
+    end
+    local button = CreateFrame("Button", "QuestLanternMapButton", WorldMapFrame)
+    button:SetFrameStrata("HIGH")
+    button:SetSize(BUTTON_SIZE, BUTTON_SIZE)
+
+    -- Sous les boutons du coin haut-droit que le jeu a mis sur la carte.
+    local offset = -2
+    if WorldMapFrame.WorldMapTrackingOptionsButton then
+        offset = offset - BUTTON_GAP
+    end
+    if WorldMapFrame.WorldMapTrackingPinButton then
+        offset = offset - BUTTON_GAP
+    end
+    button:SetPoint("TOPRIGHT", WorldMapFrame:GetCanvasContainer(), "TOPRIGHT", -4, offset)
+
+    -- Bouton rond du jeu : fond, icône, cerclage, lueur au survol.
+    local background = button:CreateTexture(nil, "BACKGROUND")
+    background:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+    background:SetSize(24, 24)
+    background:SetPoint("CENTER")
+    local icon = button:CreateTexture(nil, "ARTWORK")
+    icon:SetTexture("Interface\\AddOns\\QuestLantern\\Icon")
+    icon:SetSize(20, 20)
+    icon:SetPoint("CENTER")
+    local border = button:CreateTexture(nil, "OVERLAY")
+    border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    border:SetSize(54, 54)
+    border:SetPoint("TOPLEFT", -2, 2)
+    button:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight", "ADD")
+
+    button:SetScript("OnClick", function(self)
+        ns.OpenMenu(self)
+    end)
+    button:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText("Quest Lantern")
+        GameTooltip:AddLine(T("Clic : ce que montre la carte", "Click: what the map shows"), 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    ns.button = button
+    return button
+end
+
+-- ---------------------------------------------------------------------------
+-- Commande /ql : le menu ; /ql info : l'état de l'addon, pour un rapport.
+
+local function Info()
+    local lib = Data.Lib()
+    local lines = { ns.TITLE }
+    lines[#lines + 1] = "QuestieDB : " .. (lib and T("trouvée", "found") or (T("absente", "missing") .. " (" .. tostring(Data.problem) .. ")"))
+    if Data.index then
+        local zones = 0
+        for _ in pairs(Data.index) do
+            zones = zones + 1
+        end
+        lines[#lines + 1] = T("Donneurs de quêtes rangés dans %d zones.", "Quest givers indexed in %d zones."):format(zones)
+        lines[#lines + 1] = ns.DungeonSources()
+    elseif Data.build then
+        lines[#lines + 1] = T("Lecture de la base : %d / %d quêtes.", "Reading the database: %d / %d quests."):format(Data.build.position - 1, #Data.build.ids)
+    end
+    local mapID = WorldMapFrame and WorldMapFrame:GetMapID()
+    if mapID and Data.index and Data.IsOfferMap(mapID) then
+        lines[#lines + 1] = T("Carte %d : %d zone(s) de la base, %d quête(s) disponible(s).",
+            "Map %d: %d database zone(s), %d available quest(s)."):format(
+            mapID, #Data.AreasForMap(mapID), #Data.OffersOnMap(mapID, ns.OfferOptions()))
+    end
+    for _, line in ipairs(lines) do
+        print(line)
+    end
+end
+
+SLASH_QUESTLANTERN1 = "/ql"
+SLASH_QUESTLANTERN2 = "/questlantern"
+SlashCmdList.QUESTLANTERN = function(message)
+    if (message or ""):lower():match("^%s*info%s*$") then
+        Info()
+    else
+        ns.OpenMenu()
+    end
+end

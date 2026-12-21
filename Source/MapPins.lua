@@ -139,45 +139,52 @@ function QuestLanternPinMixin:OnMouseClickAction(button)
 end
 
 -- ---------------------------------------------------------------------------
--- Fournisseur de repères
+-- Fournisseurs de repères
+--
+-- ProviderBase : ce que partagent les fournisseurs de l'addon (quêtes en
+-- cours ici, quêtes disponibles dans Offers.lua) : regroupement des icônes
+-- selon le zoom, redessin seulement quand l'affichage change, et demandes de
+-- mise à jour rapprochées réunies en un seul calcul.
 
-local Provider = CreateFromMixins(MapCanvasDataProviderMixin)
+local ProviderBase = CreateFromMixins(MapCanvasDataProviderMixin)
+ns.ProviderBase = ProviderBase
 
-function Provider:RemoveAllData()
-    self:GetMap():RemoveAllPinsByTemplate(PIN_TEMPLATE)
+function ProviderBase:RemoveAllData()
+    self:GetMap():RemoveAllPinsByTemplate(self.template)
     self.signature = nil
 end
 
-function Provider:RefreshAllData(fromOnShow)
-    local map = self:GetMap()
-    local mapID = map and map:GetMapID()
-    if not ns.db or not ns.db.enabled or not Points.IsHandledMap(mapID) then
-        if self.signature then
-            self:RemoveAllData()
-        end
-        return
+-- Retire les repères s'il y en a (carte ou option qui ne s'y prête pas).
+function ProviderBase:Clear()
+    if self.signature then
+        self:RemoveAllData()
     end
+end
 
+-- Place les points sur la carte, regroupés quand leurs icônes (iconSize)
+-- se chevaucheraient.
+function ProviderBase:Show(mapID, points, iconSize, fromOnShow)
+    local map = self:GetMap()
     local canvas = map:GetCanvas()
     local scale = map:GetCanvasScale()
-    local size = ICON_SIZE * OVERLAP * map:GetGlobalPinScale()
-    local groups = Points.Cluster(Points.Collect(mapID), canvas:GetWidth() * scale, canvas:GetHeight() * scale, size)
+    local size = iconSize * OVERLAP * map:GetGlobalPinScale()
+    local groups = Points.Cluster(points, canvas:GetWidth() * scale, canvas:GetHeight() * scale, size)
 
     local signature = Points.Signature(mapID, groups)
     if signature == self.signature and not fromOnShow then
         return
     end
-    map:RemoveAllPinsByTemplate(PIN_TEMPLATE)
+    map:RemoveAllPinsByTemplate(self.template)
     self.signature = signature
     for index, group in ipairs(groups) do
-        local pin = map:AcquirePin(PIN_TEMPLATE)
+        local pin = map:AcquirePin(self.template)
         pin:SetGroup(group, index)
         pin:SetPosition(group.x, group.y)
     end
 end
 
 -- Plusieurs demandes rapprochées (journal, zoom) : un seul calcul.
-function Provider:RequestRefresh()
+function ProviderBase:RequestRefresh()
     if self.pending or not self:GetMap() then
         return
     end
@@ -192,15 +199,58 @@ function Provider:RequestRefresh()
 end
 
 -- Le zoom change l'écart entre les icônes : on regroupe à nouveau.
-function Provider:OnCanvasScaleChanged()
+function ProviderBase:OnCanvasScaleChanged()
     self:RequestRefresh()
 end
 
-function Provider:OnCanvasSizeChanged()
+function ProviderBase:OnCanvasSizeChanged()
     self:RequestRefresh()
 end
 
+-- Les fournisseurs de l'addon, branchés ensemble sur la carte du monde.
+ns.providers = {}
+
+function ns.AddProvider(provider)
+    ns.providers[#ns.providers + 1] = provider
+end
+
+-- Redessine tout de suite ce qui est affiché (option changée, par exemple).
+function ns.RefreshAll()
+    if not ns.attached or not WorldMapFrame:IsShown() then
+        return
+    end
+    for _, provider in ipairs(ns.providers) do
+        provider:RefreshAllData()
+    end
+end
+
+-- Branche les fournisseurs sur la carte du monde, une seule fois.
+function ns.AttachToWorldMap()
+    if ns.attached or not WorldMapFrame then
+        return ns.attached
+    end
+    for _, provider in ipairs(ns.providers) do
+        WorldMapFrame:AddDataProvider(provider)
+    end
+    ns.attached = true
+    return true
+end
+
+-- ---------------------------------------------------------------------------
+-- Quêtes en cours
+
+local Provider = CreateFromMixins(ProviderBase, { template = PIN_TEMPLATE })
 ns.Provider = Provider
+ns.AddProvider(Provider)
+
+function Provider:RefreshAllData(fromOnShow)
+    local map = self:GetMap()
+    local mapID = map and map:GetMapID()
+    if not ns.db or not ns.db.enabled or not Points.IsHandledMap(mapID) then
+        return self:Clear()
+    end
+    self:Show(mapID, Points.Collect(mapID), ICON_SIZE, fromOnShow)
+end
 
 -- Événements des quêtes, sur notre propre cadre.
 local events = CreateFrame("Frame")
@@ -215,13 +265,3 @@ events:SetScript("OnEvent", function(_, event, cvar)
     end
     Provider:RequestRefresh()
 end)
-
--- Branche le fournisseur sur la carte du monde, une seule fois.
-function ns.AttachToWorldMap()
-    if ns.attached or not WorldMapFrame then
-        return ns.attached
-    end
-    WorldMapFrame:AddDataProvider(Provider)
-    ns.attached = true
-    return true
-end
