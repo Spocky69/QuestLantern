@@ -1,0 +1,43 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
+	<!--
+		Repère d'une quête (ou d'un groupe de quêtes) sur la carte d'un continent
+		ou du monde. Mêmes tailles et mêmes images que le bouton de quête du jeu
+		(POIButtonTemplate, 20 x 20), mais un cadre à nous : le modèle du jeu
+		lancé par un addon contaminerait les repères de Blizzard.
+		Pas de script OnLoad/OnEnter/OnLeave ici : la carte appelle elle-même
+		OnLoad, OnMouseEnter et OnMouseLeave du mixin (MapCanvasMixin:AcquirePin).
+	-->
+	<Frame name="QuestLanternPinTemplate" mixin="QuestLanternPinMixin" enableMouse="true" virtual="true">
+		<Size x="20" y="20"/>
+		<Layers>
+			<Layer level="BACKGROUND">
+				<Texture parentKey="Normal" atlas="UI-QuestPoi-QuestNumber" useAtlasSize="true">
+					<Anchors>
+						<Anchor point="CENTER"/>
+					</Anchors>
+				</Texture>
+			</Layer>
+			<Layer level="ARTWORK">
+				<Texture parentKey="Icon" atlas="Quest-In-Progress-Icon-yellow" useAtlasSize="true">
+					<Anchors>
+						<Anchor point="CENTER"/>
+					</Anchors>
+				</Texture>
+			</Layer>
+			<Layer level="OVERLAY">
+				<Texture parentKey="Highlight" atlas="UI-QuestPoi-InnerGlow" alphaMode="ADD" useAtlasSize="true" hidden="true">
+					<Anchors>
+						<Anchor point="CENTER"/>
+					</Anchors>
+				</Texture>
+			</Layer>
+			<Layer level="OVERLAY" textureSubLevel="2">
+				<FontString parentKey="Count" inherits="NumberFontNormalSmall" justifyH="RIGHT" hidden="true">
+					<Anchors>
+						<Anchor point="BOTTOMRIGHT" x="6" y="-4"/>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+	</Frame>
+</Ui>
