@@ -190,68 +190,134 @@ QuestieDB
 
 ## 3. Ajouter les images
 
-### Image 1 : titre
+### Image 1
 
-À capturer : Carte du monde ou d'un continent, avec tes quêtes en cours.
+Colle ce chemin dans la fenêtre de choix de fichier.
+
+![01-monde.png](screenshots/01-monde.png)
 
 ````text
-Vos quêtes en cours, sur toutes les cartes
+E:\Wow\QuestLantern\curseforge\screenshots\01-monde.png
+````
+
+### Image 1 : titre
+
+Champ « Title » de l'image.
+
+````text
+Vos quêtes en cours, jusqu'à la carte du monde
 ````
 
 ### Image 1 : légende
 
-Sous le même titre.
+Champ « Description » de l'image.
 
 ````text
-Le jeu ne les montre que sur la carte de la zone ; Quest Lantern les montre aussi sur les continents et le monde.
+Le jeu ne les montre que sur la carte de la zone. Quest Lantern les montre aussi sur le monde et les continents, avec les icônes du jeu.
+````
+
+### Image 2
+
+Colle ce chemin dans la fenêtre de choix de fichier.
+
+![02-continent.png](screenshots/02-continent.png)
+
+````text
+E:\Wow\QuestLantern\curseforge\screenshots\02-continent.png
 ````
 
 ### Image 2 : titre
 
-À capturer : Carte d'une zone avec des « ! » jaunes et gris, et l'infobulle de l'un d'eux.
+Champ « Title » de l'image.
+
+````text
+Un continent d'un coup d'œil
+````
+
+### Image 2 : légende
+
+Champ « Description » de l'image.
+
+````text
+Les quêtes proches n'ont qu'une icône, avec leur nombre.
+````
+
+### Image 3
+
+Colle ce chemin dans la fenêtre de choix de fichier.
+
+![03-quetes-a-prendre.png](screenshots/03-quetes-a-prendre.png)
+
+````text
+E:\Wow\QuestLantern\curseforge\screenshots\03-quetes-a-prendre.png
+````
+
+### Image 3 : titre
+
+Champ « Title » de l'image.
 
 ````text
 Les quêtes à prendre
 ````
 
-### Image 2 : légende
+### Image 3 : légende
 
-Sous le même titre.
+Champ « Description » de l'image.
 
 ````text
-Jaune : utile. Gris : bas niveau. Un petit tourbillon marque une quête de donjon.
+Au survol : le donneur, le niveau de chaque quête, et son donjon s'il y en a un.
 ````
 
-### Image 3 : titre
+### Image 4
 
-À capturer : Volet des donjons, une ou deux lignes dépliées.
+Colle ce chemin dans la fenêtre de choix de fichier.
+
+![04-donjons.png](screenshots/04-donjons.png)
+
+````text
+E:\Wow\QuestLantern\curseforge\screenshots\04-donjons.png
+````
+
+### Image 4 : titre
+
+Champ « Title » de l'image.
 
 ````text
 Les quêtes de donjon et de raid
 ````
 
-### Image 3 : légende
+### Image 4 : légende
 
-Sous le même titre.
+Champ « Description » de l'image.
 
 ````text
-Les suites de chaque donjon, avec l'étape où vous en êtes et l'endroit où la prendre.
+Les suites de chaque donjon, avec l'étape où vous en êtes. Un clic montre où elle commence.
 ````
 
-### Image 4 : titre
+### Image 5
 
-À capturer : Menu du bouton rond ouvert.
+Colle ce chemin dans la fenêtre de choix de fichier.
+
+![05-menu.png](screenshots/05-menu.png)
+
+````text
+E:\Wow\QuestLantern\curseforge\screenshots\05-menu.png
+````
+
+### Image 5 : titre
+
+Champ « Title » de l'image.
 
 ````text
 Choisissez ce que montre la carte
 ````
 
-### Image 4 : légende
+### Image 5 : légende
 
-Sous le même titre.
+Champ « Description » de l'image.
 
 ````text
-Coché veut dire affiché. Le bouton rond est sur la carte du monde.
+Coché veut dire affiché. Le menu s'ouvre avec le bouton rond de la carte ou /ql.
 ````
 
 ## 4. Après la création
@@ -259,3 +325,41 @@ Coché veut dire affiché. Le bouton rond est sur la carte du monde.
 ### Numéro du projet
 
 Affiché sur la page du projet (Project ID). Donne-le à Claude : il l'ajoute à l'addon.
+
+## 5. Envoi automatique des versions suivantes (à régler une fois)
+
+### Jeton CurseForge
+
+Crée un jeton d'API sur cette page. Ne l'envoie à personne, Claude compris.
+
+[Ouvrir](https://authors.curseforge.com/#/settings/api-tokens)
+
+````text
+https://authors.curseforge.com/#/settings/api-tokens
+````
+
+### Secret GitHub
+
+Sur cette page : le nom ci-dessous, et le jeton dans « Secret ».
+
+[Ouvrir](https://github.com/Spocky69/QuestLantern/settings/secrets/actions/new)
+
+````text
+https://github.com/Spocky69/QuestLantern/settings/secrets/actions/new
+````
+
+### Nom du secret
+
+Dans le champ « Name ».
+
+````text
+CF_API_KEY
+````
+
+### Automatic Packaging
+
+Dans les réglages du projet CurseForge : le laisser coupé, sinon chaque version part en double.
+
+### Ensuite
+
+Pour chaque version : nouveau numéro dans le toc et CHANGELOG.md, commit, puis un tag du même numéro. GitHub teste, fait le zip et l'envoie. Les notes et QuestieDB sont remplis tout seuls.

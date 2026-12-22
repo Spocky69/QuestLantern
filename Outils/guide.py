@@ -5,7 +5,7 @@ logo et le zip.
 
 Écrit curseforge/PUBLIER.html (un bouton Copier par champ) et
 curseforge/PUBLIER.md (le même contenu, à lire), depuis summary.txt,
-description.md, logo.png, CHANGELOG.md et la version du toc. À relancer après
+description.md, logo.png, screenshots/, CHANGELOG.md et la version du toc. À relancer après
 chaque changement de ces fichiers, et après Outils/paquet.py.
 """
 import base64
@@ -33,20 +33,19 @@ def changelog():
     return next(s for s in sections if s.startswith("## " + VERSION)).strip()
 
 
-# Titres et légendes des captures (jeu en français : légendes en français).
+# Captures de curseforge/screenshots : fichier, titre, légende (jeu en
+# français : légendes en français).
 IMAGES = [
-    ("Carte du monde ou d'un continent, avec tes quêtes en cours",
-     "Vos quêtes en cours, sur toutes les cartes",
-     "Le jeu ne les montre que sur la carte de la zone ; Quest Lantern les montre aussi sur les continents et le monde."),
-    ("Carte d'une zone avec des « ! » jaunes et gris, et l'infobulle de l'un d'eux",
-     "Les quêtes à prendre",
-     "Jaune : utile. Gris : bas niveau. Un petit tourbillon marque une quête de donjon."),
-    ("Volet des donjons, une ou deux lignes dépliées",
-     "Les quêtes de donjon et de raid",
-     "Les suites de chaque donjon, avec l'étape où vous en êtes et l'endroit où la prendre."),
-    ("Menu du bouton rond ouvert",
-     "Choisissez ce que montre la carte",
-     "Coché veut dire affiché. Le bouton rond est sur la carte du monde."),
+    ("01-monde.png", "Vos quêtes en cours, jusqu'à la carte du monde",
+     "Le jeu ne les montre que sur la carte de la zone. Quest Lantern les montre aussi sur le monde et les continents, avec les icônes du jeu."),
+    ("02-continent.png", "Un continent d'un coup d'œil",
+     "Les quêtes proches n'ont qu'une icône, avec leur nombre."),
+    ("03-quetes-a-prendre.png", "Les quêtes à prendre",
+     "Au survol : le donneur, le niveau de chaque quête, et son donjon s'il y en a un."),
+    ("04-donjons.png", "Les quêtes de donjon et de raid",
+     "Les suites de chaque donjon, avec l'étape où vous en êtes. Un clic montre où elle commence."),
+    ("05-menu.png", "Choisissez ce que montre la carte",
+     "Coché veut dire affiché. Le menu s'ouvre avec le bouton rond de la carte ou /ql."),
 ]
 
 REPO = "https://github.com/Spocky69/QuestLantern"
@@ -73,12 +72,23 @@ STEPS = [
         ("Relations", "Cherche QuestieDB et choisis « Optional Dependency ».", "QuestieDB", None),
     ]),
     ("3. Ajouter les images", [
-        field for number, (what, title, text) in enumerate(IMAGES, 1) for field in (
-            (f"Image {number} : titre", f"À capturer : {what}.", title, None),
-            (f"Image {number} : légende", "Sous le même titre.", text, None))
+        field for number, (name, title, text) in enumerate(IMAGES, 1) for field in (
+            (f"Image {number}", "Colle ce chemin dans la fenêtre de choix de fichier.", str(CF / "screenshots" / name), "image"),
+            (f"Image {number} : titre", "Champ « Title » de l'image.", title, None),
+            (f"Image {number} : légende", "Champ « Description » de l'image.", text, None))
     ]),
     ("4. Après la création", [
         ("Numéro du projet", "Affiché sur la page du projet (Project ID). Donne-le à Claude : il l'ajoute à l'addon.", None, None),
+    ]),
+    ("5. Envoi automatique des versions suivantes (à régler une fois)", [
+        ("Jeton CurseForge", "Crée un jeton d'API sur cette page. Ne l'envoie à personne, Claude compris.",
+         "https://authors.curseforge.com/#/settings/api-tokens", "link"),
+        ("Secret GitHub", "Sur cette page : le nom ci-dessous, et le jeton dans « Secret ».",
+         REPO + "/settings/secrets/actions/new", "link"),
+        ("Nom du secret", "Dans le champ « Name ».", "CF_API_KEY", None),
+        ("Automatic Packaging", "Dans les réglages du projet CurseForge : le laisser coupé, sinon chaque version part en double.", None, None),
+        ("Ensuite", "Pour chaque version : nouveau numéro dans le toc et CHANGELOG.md, commit, puis un tag du même numéro. "
+         "GitHub teste, fait le zip et l'envoie. Les notes et QuestieDB sont remplis tout seuls.", None, None),
     ]),
 ]
 SITE = "https://authors.curseforge.com/"
@@ -96,6 +106,9 @@ def as_markdown():
                 out += [SITE, ""]
             if special == "link":
                 out += [f"[Ouvrir]({text})", ""]
+            if special == "image":
+                name = pathlib.Path(text).name
+                out += [f"![{name}](screenshots/{name})", ""]
             if special == "logo":
                 out += ["![Logo](logo.png)", "", "[Ouvrir logo.png](logo.png)", ""]
             if special == "zip":
@@ -122,6 +135,7 @@ STYLE = """
   pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 10px 0 0; max-height: 240px; overflow: auto; background: #0d0906;
         padding: 8px 10px; border-radius: 4px; color: #cfc6b8; font: 13px/1.4 Consolas, monospace; }
   img { display: block; width: 160px; height: 160px; margin: 10px 0 6px; }
+  img.shot { width: 100%; height: auto; }
 """
 
 SCRIPT = """
@@ -165,6 +179,9 @@ def as_html():
                 more = f'<p><a href="{SITE}" target="_blank" rel="noopener">{SITE}</a></p>'
             if special == "link":
                 more = f'<p><a href="{text}" target="_blank" rel="noopener">Ouvrir</a></p>'
+            if special == "image":
+                name = pathlib.Path(text).name
+                more = f'<a href="screenshots/{name}"><img class="shot" src="screenshots/{name}" alt="{name}"></a>'
             if special == "logo":
                 more = f'<img src="{logo}" alt="Logo de Quest Lantern"><a href="{logo}" download="QuestLantern-logo.png">Télécharger le logo</a>'
             if special == "zip":

@@ -1,0 +1,88 @@
+# Publication de Quest Lantern sur CurseForge, comme Forever Auction.
+#
+# Un tag poussé (« 1.0.1 », ou « 1.1.0-beta » pour une bêta) : les tests,
+# puis BigWigsMods/packager fait le zip (.pkgmeta) et l'envoie au projet du
+# toc (X-Curse-Project-ID), version de jeu Forever (interface 16001), avec
+# CHANGELOG.md ; il crée aussi la version GitHub avec le zip. Le tag doit
+# être la version du toc, et le toc doit avoir le numéro du projet.
+#
+# Lancé à la main (onglet Actions, « Run workflow ») : les tests et le zip
+# seulement, rien n'est envoyé ; le zip est gardé dans le résultat du run.
+#
+# Secret du dépôt : CF_API_KEY (jeton d'API CurseForge).
+name: Release
+
+on:
+  push:
+    tags:
+      - "*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Lua tests
+        run: |
+          pip install lupa
+          python -I Outils/lua_test.py
+      - name: Package check
+        run: python -I Outils/paquet.py
+      - name: Ready to publish
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          toc=Source/QuestLantern.toc
+          version=$(grep -m1 '^## Version:' "$toc" | sed 's/^## Version:[[:space:]]*//' | tr -d '\r')
+          if [ "$version" != "${GITHUB_REF_NAME#v}" ]; then
+            echo "$toc : version $version, tag $GITHUB_REF_NAME"
+            exit 1
+          fi
+          if ! grep -qE '^## X-Curse-Project-ID:[[:space:]]*[0-9]+' "$toc"; then
+            echo "$toc : X-Curse-Project-ID absent, CurseForge ne recevrait rien"
+            exit 1
+          fi
+          if [ -z "$CF_API_KEY" ]; then
+            echo "Secret CF_API_KEY absent du dépôt, CurseForge ne recevrait rien"
+            exit 1
+          fi
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Zip « QuestLantern-1.0.1.zip » et version « 1.0.1 » sur CurseForge
+      # (sans le « -forever » que l'outil ajoute d'office pour ce jeu).
+      - name: Package and publish
+        if: github.event_name == 'push'
+        uses: BigWigsMods/packager@v2
+        with:
+          args: '-n "{package-name}-{project-version}:{project-version}"'
+      - name: Package only
+        if: github.event_name == 'workflow_dispatch'
+        uses: BigWigsMods/packager@v2
+        with:
+          args: '-d -n "{package-name}-{project-version}:{project-version}"'
+      - name: Keep the zip
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuestLantern
+          path: .release/*.zip
+          include-hidden-files: true

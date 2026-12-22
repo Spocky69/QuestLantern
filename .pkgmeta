@@ -1,0 +1,23 @@
+# Paquet CurseForge, fait par BigWigsMods/packager (.github/workflows/release.yml)
+# à chaque tag poussé. L'addon est dans Source/ : il remonte au niveau du
+# paquet ; les dossiers de travail restent hors du zip.
+package-as: QuestLantern
+enable-nolib-creation: no
+
+move-folders:
+  QuestLantern/Source: QuestLantern
+
+# Installée par l'application CurseForge si le joueur le veut.
+optional-dependencies:
+  - questiedb
+
+ignore:
+  - Outils
+  - curseforge
+  - tests
+  - PLAN.md
+  - Source/install.cmd
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
