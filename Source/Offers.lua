@@ -2,9 +2,10 @@
 -- du jeu (QuestOfferDataProvider de Blizzard) :
 --   quête          QuestNormal
 --   répétable      UI-QuestPoiRecurring-QuestBang
---   quête grise    la même icône à moitié transparente, comme le jeu
---   quête de donjon  le tourbillon de l'entrée du donjon (Dungeon, ou Raid),
---                  avec un petit « ! » : un début de quête, pas l'entrée
+--   quête grise    la même icône, en gris (demande du 22/12)
+--   quête de donjon  le même « ! », à la même taille, avec en haut à droite
+--                  le petit tourbillon de l'entrée du donjon (Dungeon, ou
+--                  Raid), toujours en couleur
 -- Les quêtes viennent de QuestieDB (Data.lua) : celles de la zone sur sa
 -- carte, et celles des donjons cochés sur toutes les cartes (zone, continent,
 -- monde). Des icônes qui se chevaucheraient n'en font qu'une, avec le nombre
@@ -22,7 +23,7 @@ local OFFER_SIZE = 22 -- QuestOfferPinTemplate
 local ATLAS_OFFER = "QuestNormal"
 local ATLAS_REPEATABLE = "UI-QuestPoiRecurring-QuestBang"
 local ATLAS_DUNGEON = "Dungeon" -- entrée de donjon sur la carte du jeu
-local TRIVIAL_ALPHA = 0.5
+local TRIVIAL_ALPHA = 0.8
 
 local function OfferAtlas(offer)
     return offer.repeatable and ATLAS_REPEATABLE or ATLAS_OFFER
@@ -73,16 +74,12 @@ function QuestLanternOfferPinMixin:SetGroup(group, index)
     self:UseFrameLevelType("PIN_FRAME_LEVEL_QUEST_OFFER", index)
     local dungeon = DungeonOffer(self.offers)
     if dungeon then
-        self.Swirl:SetAtlas(dungeon.dungeonAtlas or ATLAS_DUNGEON, true)
-    else
-        self.Icon:SetAtlas(OfferAtlas(first))
+        self.Swirl:SetAtlas(dungeon.dungeonAtlas or ATLAS_DUNGEON) -- petit : la taille du modèle
     end
-    self.Icon:SetShown(not dungeon)
+    self.Icon:SetAtlas(OfferAtlas(first))
     self.Swirl:SetShown(dungeon ~= nil)
-    self.Badge:SetShown(dungeon ~= nil)
     self.Icon:SetAlpha(alpha)
-    self.Swirl:SetAlpha(alpha)
-    self.Badge:SetAlpha(alpha)
+    self.Icon:SetDesaturated(first.trivial == true)
     self.Count:SetText(#self.offers)
     self.Count:SetShown(#self.offers > 1)
 end
@@ -99,7 +96,8 @@ local function QuestLine(offer)
         color = GetQuestDifficultyColor(offer.level)
     end
     color = color or NORMAL_FONT_COLOR
-    return CreateAtlasMarkup(OfferAtlas(offer), 14, 14) .. " " .. name, color.r, color.g, color.b
+    local shade = offer.trivial and 140 or 255 -- bas niveau : icône assombrie
+    return CreateAtlasMarkup(OfferAtlas(offer), 14, 14, 0, 0, shade, shade, shade) .. " " .. name, color.r, color.g, color.b
 end
 
 -- Le nom du donneur en blanc, puis ses quêtes, couleur de difficulté.
@@ -204,7 +202,7 @@ function OfferProvider:RefreshAllData(fromOnShow)
     if wantDungeons then
         Data.MergeOffers(offers, Data.DungeonOffers(mapID, ns.char.quests, options))
     end
-    self:Show(mapID, offers, OFFER_SIZE, fromOnShow)
+    self:Show(mapID, Data.WithoutRepeats(offers), OFFER_SIZE, fromOnShow)
 end
 
 -- Ce qui change les quêtes qu'on peut prendre.

@@ -50,17 +50,11 @@
 		<Layers>
 			<Layer level="ARTWORK">
 				<Texture parentKey="Icon" atlas="QuestNormal" setAllPoints="true"/>
-				<!-- Quête de donjon : le tourbillon de l'entrée du donjon, à sa taille. -->
-				<Texture parentKey="Swirl" hidden="true">
-					<Anchors>
-						<Anchor point="CENTER"/>
-					</Anchors>
-				</Texture>
 			</Layer>
 			<Layer level="ARTWORK" textureSubLevel="1">
-				<!-- Petit « ! » sur le tourbillon : un début de quête, pas l'entrée. -->
-				<Texture parentKey="Badge" atlas="QuestNormal" hidden="true">
-					<Size x="12" y="12"/>
+				<!-- Quête de donjon : un petit tourbillon (l'entrée du donjon) en haut à droite du « ! ». -->
+				<Texture parentKey="Swirl" atlas="Dungeon" hidden="true">
+					<Size x="14" y="14"/>
 					<Anchors>
 						<Anchor point="TOPRIGHT" x="4" y="4"/>
 					</Anchors>

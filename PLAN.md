@@ -105,10 +105,14 @@ Fait au lot 2 (`Available.lua`, `Data.lua`, `Offers.lua`).
   - métier et rang, réputation minimum et maximum, sort connu ou non.
 - **Masques de race** : les races Skyborne de Forever ont les bits 2³² et 2³³, trop grands pour `bit.band` (32 bits). Le test se fait par division.
 - **Zones** : la base range les apparitions par zone (AreaID), pas par carte. L'addon relie la zone à la carte par leur nom dans la langue du client (`C_Map.GetAreaInfo` et `C_Map.GetMapInfo`), sans les tables de Questie. Les coordonnées sont prises telles quelles, comme le fait Questie (il n'applique pas `EraToForever`).
-- **Seulement là où la carte est dévoilée** (option, décochée par défaut) : pas de « ! » sous le brouillard de la carte (`C_MapExplorationInfo.GetExploredAreaIDsAtPosition`). Les villes, sans brouillard, sont toujours montrées.
+- **Quêtes en zones non découvertes** (case cochée par défaut ; réglage `exploredOnly`) ; décochée : pas de « ! » sous le brouillard de la carte (`C_MapExplorationInfo.GetExploredAreaIDsAtPosition`). Les villes, sans brouillard, sont toujours montrées.
 - **Infobulle** : le nom du donneur en blanc, puis ses quêtes « [niveau] nom » avec la couleur de difficulté.
 - **Clic** : pose le point de destination du jeu sur le donneur, suivi par la flèche du jeu. Un second clic au même endroit l'enlève. C'est ce que fait le jeu sur ses propres « ! ».
 - **Limites connues** :
+  - **quêtes de la Saison de la découverte** (vu en jeu le 22/12 : Alonso, en Orneval) : QuestieDB en garde, absentes de Forever. L'addon écarte celles des numéros 78000 à 83999 dont le nom n'est pas traduit. **À régler avant la publication** : un client anglais n'a pas de traduction à comparer et les voit encore ;
+  - **nom de zone et nom de carte** (vu en jeu le 22/12 : aucune quête en Sombrivage) : le jeu nomme la carte « Sombrivage » et la zone « Sombrivage (Darkshore) ». Dix zones françaises et trois allemandes diffèrent ainsi. La zone et sa carte sont reliées par leurs numéros (`MAP_OF_AREA`, 50 cartes, tables du jeu 1.60.2) ; le nom ne sert plus que pour une zone ajoutée depuis ;
+  - **donneur à plusieurs positions voisines** : une même quête à moins de 5 % de la carte n'a qu'un « ! » ;
+  - **quêtes grises** : le « ! » est en gris (demande du 22/12), et plus seulement transparent ;
   - la liste des quêtes cachées de Questie (quêtes retirées, JcJ disparues…) est dans Questie, pas dans QuestieDB ; seules les catégories d'événements sont écartées ;
   - une compétence rangée sous un en-tête replié de la fenêtre des compétences n'est pas vue ;
   - une faction jamais rencontrée compte pour 0 point de réputation.
@@ -144,7 +148,7 @@ Fait le 21/12 (`Data.lua`, `Offers.lua`, `DungeonPanel.lua`). Le choix se fait *
     - sans cible connue : le niveau de la quête ;
     - une quête de raid va à l'aile raid s'il y en a une (Pic Rochenoire supérieur).
     L'aile retenue est celle dont les niveaux conseillés contiennent ce niveau et dont le milieu en est le plus proche. Elle peut se tromper pour les quêtes sans cible (les livres de la Bibliothèque).
-  - Des ailes aux mêmes niveaux (Stratholme ?) ne se départagent pas : elles restent un seul donjon. Une aile sans quête est montrée quand même, sans « 0/0 ».
+  - Des ailes aux mêmes niveaux (Stratholme ?) ne se départagent pas : elles restent un seul donjon. Une aile sans quête est montrée quand même, avec « 0 » de la couleur des autres chiffres, sans « + », sans case et sans clic (demande du 22/12).
 - **Seuls les lieux confirmés par le jeu sont listés** (demande du 21/12 : « que les donjons, pas les raids, pas les arènes JcJ ou autres ») : par la recherche de groupe, une entrée de donjon sur la carte, ou une carte de donjon. Les zones d'instance vues dans QuestieDB seule (Bassin Arathi, Tram des profondeurs, Cité de Dalaran au premier essai en jeu) servent seulement à repérer les quêtes JcJ.
 - **Noms souples** (`LooseKey`) : sans apostrophes, ponctuation ni petits mots (de, du, des, la, le, les, l', d'). « Bassin d'Arathi » = « Bassin Arathi », ce qui manquait au premier essai pour reconnaître le champ de bataille.
 - **Champs de bataille** : `C_PvP.GetBattlegroundInfo`, sinon l'API classique `GetBattlegroundInfo`.
@@ -167,7 +171,7 @@ Fait le 21/12 (`Data.lua`, `Offers.lua`, `DungeonPanel.lua`). Le choix se fait *
   - Une suite cochée montre aussi ses prérequis sur la carte (`Data.Steps`), avec le tourbillon du donjon.
 - **Suite choisie** : toutes ses étapes à venir sont choisies ; quand l'une peut être prise, son donneur apparaît sur toutes les cartes (zone, continent, monde). L'infobulle nomme le donjon. Sur la carte de zone, ces quêtes s'ajoutent aux autres sans doublon.
 - Les quêtes choisies sont gardées **par personnage** (`QuestLanternCharDB.quests`), puisque les personnages n'ont pas le même niveau.
-- **Icône** (demandée le 21/12) : toute quête de donjon, cochée ou non, a le tourbillon de l'entrée de son donjon. C'est l'`atlasName` que la carte donne à l'entrée : `Dungeon` (bleu), ou `Raid` pour un raid ; `Dungeon` si l'entrée n'est pas connue. Un petit « ! » est posé dessus : c'est un début de quête, pas l'entrée. Un repère qui réunit une quête de donjon et d'autres quêtes prend le tourbillon.
+- **Icône** (demandée le 21/12) : toute quête de donjon, cochée ou non, a le tourbillon de l'entrée de son donjon. C'est l'`atlasName` que la carte donne à l'entrée : `Dungeon` (bleu), ou `Raid` pour un raid ; `Dungeon` si l'entrée n'est pas connue. Le « ! » garde la taille de tous les autres et le tourbillon est petit, en haut à droite (demande du 22/12 ; d'abord l'inverse, un petit « ! » sur un grand tourbillon, qui passait pour un « ! » plus petit sans raison). Le tourbillon reste en couleur même pour une quête grise : c'est un début de quête, pas l'entrée. Un repère qui réunit une quête de donjon et d'autres quêtes prend le tourbillon.
 - **Donneur dans le donjon** : montré à l'entrée du donjon (zone, continent, monde) ; l'infobulle précise « dans le donjon ». Sans entrée connue, il n'est pas montré.
 - `/ql info`, et le volet quand il est vide, disent combien de donjons et de raids sont listés, et combien chaque source en a trouvé.
 
@@ -175,9 +179,9 @@ Fait le 21/12 (`Data.lua`, `Offers.lua`, `DungeonPanel.lua`). Le choix se fait *
 
 Fait le 21/12, à la demande.
 
-- **Masquer les dons d'étoffe** : une quête est un don si elle est rangée dans une zone (pas une quête de classe ou de métier), ne demande que de l'étoffe (lin, laine, soie, tisse-mage, étoffe runique : cinq objets du jeu), rien à tuer ni à trouver, et rapporte de la réputation. Sur QuestieDB de Forever : 52 quêtes (« Un don de laine », « Encore de l'étoffe runique »…). La classe d'objet ne suffit pas : l'étoffe y est une « marchandise » comme les autres.
-- **Masquer les quêtes JcJ** : les quêtes des champs de bataille et des arènes (sections 5.3), sur la carte, et leurs sections dans l'onglet Donjons.
-- Les deux options sont décochées par défaut, dans le menu du bouton et dans la page d'options.
+- **Quêtes de dons d'étoffe** : une quête est un don si elle est rangée dans une zone (pas une quête de classe ou de métier), ne demande que de l'étoffe (lin, laine, soie, tisse-mage, étoffe runique : cinq objets du jeu), rien à tuer ni à trouver, et rapporte de la réputation. Sur QuestieDB de Forever : 52 quêtes (« Un don de laine », « Encore de l'étoffe runique »…). La classe d'objet ne suffit pas : l'étoffe y est une « marchandise » comme les autres.
+- **Quêtes JcJ** : les quêtes des champs de bataille et des arènes (sections 5.3), sur la carte, et leurs sections dans l'onglet Donjons.
+- Les deux cases sont cochées par défaut (quêtes montrées), dans le menu du bouton et dans la page d'options.
 
 ### 5.4 Interface
 
@@ -186,10 +190,11 @@ Fait le 21/12 (`Menu.lua`, `DungeonTab.lua`, `Settings.lua`).
 - **Un bouton rond** dans le style du jeu, avec l'icône de l'addon. Il se range sous les boutons natifs du coin haut-droit de la carte : filtres, puis épingle, tous les 32 pixels (`AddOverlayFrames` de Blizzard). Son menu utilise le système de menus du jeu (`MenuUtil`) :
   - Quêtes en cours (continents et monde)
   - Quêtes disponibles ; sans QuestieDB, l'entrée est grisée et son infobulle dit d'installer QuestieDB
-  - Seulement là où la carte est dévoilée ; grisée si les quêtes disponibles sont coupées
-  - Quêtes grises (pour la zone comme pour les donjons)
-  - Masquer les dons d'étoffe, Masquer les quêtes JcJ (5.5)
-  - Donjons… : ouvre la carte et le volet des donjons
+  - Quêtes bas niveau (pour la zone comme pour les donjons)
+  - Quêtes en zones non découvertes ; grisée si les quêtes disponibles sont coupées
+  - Quêtes de dons d'étoffe, Quêtes JcJ (5.5)
+  - **Coché = montré**, partout (demande du 22/12 : « Masquer… » et « Seulement… » disaient l'inverse des autres). Les réglages enregistrés gardent leur nom et leur sens (`hideCloth`, `hidePvP`, `exploredOnly`), seule la case est inversée
+  - Quêtes de donjon… : ouvre la carte et le volet des donjons
   - Options… : ouvre la page de l'addon dans les options du jeu
 - **Volet des donjons** (refait le 21/12 après le premier essai en jeu : pas d'icônes sur le bord droit, un volet qui s'ajoute à droite, un bouton dans la barre de titre) :
   - **Le bouton** : le tourbillon des donjons, dans la barre de titre de la carte. Il est à gauche de l'icône de Forever Auction, elle-même posée à gauche du bouton agrandir ; à gauche du bouton agrandir si Forever Auction n'est pas chargé. Il est replacé à chaque ouverture de la carte, comme le fait Forever Auction. Un clic ouvre ou ferme le volet ; Maj+clic le remet contre la carte.
@@ -208,7 +213,7 @@ Fait le 21/12 (`Menu.lua`, `DungeonTab.lua`, `Settings.lua`).
     - son nom sur une ligne, coupé « … » s'il est trop long (nom entier en infobulle), dans la **couleur de difficulté** du niveau au milieu de sa fourchette, comme une quête (demande du 21/12), blanc au survol ;
     - en colonnes : ses niveaux, en gris, et « suites finies / suites » (en vert quand tout est fini). Avant, les niveaux étaient collés au nom et les noms longs passaient sur deux lignes.
   - **Chaque suite** est une ligne comme celles du journal :
-    - l'état de l'étape en cours à gauche : coche verte (finie), « ? » (à rendre) et « … » (en cours, dans le journal) sur la pastille ronde du journal (`UI-QuestPoi-QuestNumber`, icône à sa taille ; d'abord sans pastille, les « … » n'étaient que trois points illisibles), « ! » (à moitié transparent si grise) ; « ! » gris quand seul le niveau manque (on sait où la prendre, elle viendra) ; cadenas pour une quête à faire avant ou une autre condition. Au début, le cadenas servait aussi pour le niveau, ce qui faisait croire à un début inconnu (« Apportez la Lumière », niveau 39) ;
+    - l'état de l'étape en cours à gauche : coche verte (finie), « ? » (à rendre) et « … » (en cours, dans le journal) sur la pastille ronde du journal (`UI-QuestPoi-QuestNumber`, icône à sa taille ; d'abord sans pastille, les « … » n'étaient que trois points illisibles), « ! » jaune à prendre, **gris** si elle est bas niveau (comme sur la carte), **rouge** quand le niveau manque (on sait où la prendre, elle viendra ; d'abord gris aussi, donc confondu avec bas niveau, corrigé le 22/12) ; cadenas pour une quête à faire avant ou une autre condition. Au début, le cadenas servait aussi pour le niveau, ce qui faisait croire à un début inconnu (« Apportez la Lumière », niveau 39) ;
     - « [niveau] nom de l'étape en cours » dans la couleur de difficulté, un petit tourbillon (l'icône du donjon ou du raid) si elle se fait dans le donjon (demande du 21/12 ; pas pour une quête à faire avant, hors du donjon), suivi de « (étape / étapes) » en gris. Le tourbillon marque aussi les étapes de donjon dans l'infobulle ;
     - à droite, la case : montrer ses étapes à venir sur la carte. Une suite finie n'a pas de case (demande du 21/12).
   - **Infobulle d'une suite** : toutes les étapes jusqu'à la fin, chacune avec son état ; puis le donneur de l'étape en cours et son lieu (« dans l'instance »), et son état ou la raison d'un blocage (« Niveau 30 requis », « D'abord : … »).
@@ -235,7 +240,7 @@ Comme Track Keeper :
 - un dépôt git à part ;
 - `install.cmd`, qui fait une jonction dans le dossier AddOns du jeu.
 
-Tests hors du jeu avec lupa, comme Forever Auction : `python -I Outils\lua_test.py`. La logique (placement, superposition, filtre des quêtes disponibles) est dans des fichiers sans interface (`Points.lua`), testés avec un faux `C_Map` (`tests\fixtures.lua`). `tests\pins_test.lua` charge l'addon entier avec une fausse carte du monde. Icône : `python -I Outils\icone.py`.
+Tests hors du jeu avec lupa, comme Forever Auction : `python -I Outils\lua_test.py`. La logique (placement, superposition, filtre des quêtes disponibles) est dans des fichiers sans interface (`Points.lua`), testés avec un faux `C_Map` (`tests\fixtures.lua`). `tests\pins_test.lua` charge l'addon entier avec une fausse carte du monde. Icône : `python Outils\icone.py` ; une lanterne avec un « ! » à la place de la flamme (choix du 22/12), dans la charte de Forever Auction : fond brun sombre à halo chaud, cadre doré à huit pans, tons tranchés. Le bouton rond de la carte la montre sans son cadre.
 
 ## 8. Lots
 

@@ -193,7 +193,10 @@ test("une ligne par suite : le nom de l'étape en cours, l'étape sur le total",
     expectEqual(rows[1].Status.atlas, "QuestNormal", "l'étape 2 est à prendre")
     expectEqual(rows[2].Text.text, "[30] Le chef [Dungeon]", "quête seule : pas de compteur")
     expectEqual(rows[2].Status.atlas, "QuestNormal", "bloquée par le niveau : le « ! », on sait où la prendre")
-    expectEqual(rows[2].Status.desaturated, true, "en gris")
+    expectEqual(rows[2].Status.desaturated, false, "pas en gris : le gris veut dire bas niveau")
+    expectEqual(rows[2].Status.vertexColor[1], 1, "en rouge")
+    expectEqual(rows[2].Status.vertexColor[2] < 0.5, true, "en rouge")
+    expectEqual(rows[1].Status.vertexColor[2], 1, "à prendre : pas de teinte")
     expectEqual(rows[1].Status.desaturated, false, "à prendre : le « ! » jaune")
     local header = Header(Panel, "Les Mortemines")
     expectEqual(header.Progress.text, "0/2", "suites finies / suites")
@@ -478,4 +481,47 @@ test("lignes : des suites à la même étape en font une ; séparées dès que l
     expectEqual(Currents(), "142x2:3/4 203x1:3/3", "203 se sépare ; 201 et 202 attendent encore 142")
     done[142] = true
     expectEqual(Currents(), "201x1:4/4 202x1:4/4 203x1:3/3")
+end)
+
+test("donjon sans quête : « 0 », ni « + » ni clic ; les autres gardent les leurs", function()
+    local ns = Start(function()
+        World.entrances = {}
+        World.activities = { [2] = { { 1, "Les Mortemines - Mine", 15, 18 }, { 2, "Les Mortemines - Navire", 40, 45 } } }
+        World.db.quests[210] = nil
+        World.player.level = 20
+    end)
+    local Panel = ns.DungeonPanel
+    Click(QuestLanternDungeonButton)
+    local empty = Header(Panel, "Navire")
+    expectEqual(#empty.dungeon.chains, 0)
+    expectEqual(empty.Progress.text, "0")
+    expectEqual(empty.CollapseButton.shown, false, "pas de « + »")
+    expectEqual(empty.Check.shown, false, "pas de case")
+    empty.clickHandler(empty, "LeftButton")
+    expectEqual(Panel.expanded[empty.dungeon.key], nil, "le clic ne déplie rien")
+    expectEqual(#Rows(Panel), 0)
+    local full = Header(Panel, "Mine")
+    expectEqual(full.CollapseButton.shown, true)
+    full.clickHandler(full, "LeftButton")
+    expectEqual(#Rows(Panel) > 0, true)
+end)
+
+test("noms alignés : accrochés à la pastille, pas à l'icône d'état dont la taille change", function()
+    local ns = Start(function()
+        World.player.log = { 201 }
+    end)
+    for _, row in ipairs(Rows(Open(ns))) do
+        expectEqual(row.Text.points[1][2] == row.Disc, true)
+        expectEqual(Point(row.Disc)[2], 22)
+    end
+end)
+
+test("quête bas niveau à prendre : « ! » gris, comme sur la carte", function()
+    local ns = Start()
+    World.player.level = 28 -- « Évasion » (18) est grise
+    QuestLanternDB.showLowDungeons = true
+    local row = Rows(Open(ns))[1]
+    expectEqual(row.Status.atlas, "QuestNormal")
+    expectEqual(row.Status.desaturated, true)
+    expectEqual(row.Status.vertexColor[2], 1, "sans teinte rouge")
 end)

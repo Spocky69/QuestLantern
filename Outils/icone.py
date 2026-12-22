@@ -1,74 +1,80 @@
-"""Icône du jeu de Quest Lantern : une lanterne allumée, avec un « ? » de quête.
+"""Icône du jeu de Quest Lantern : une lanterne dorée, avec un « ! » de quête
+à la place de la flamme. Même charte que Forever Auction : fond brun sombre à
+halo chaud, cadre doré à huit pans, objet cerné de noir, tons tranchés.
 
-Dessin simple et contrasté, lisible en petit dans la liste des addons.
-
-    python -I Outils/icone.py
+    python Outils/icone.py
 
 Écrit Source/Icon.tga : 64 x 64, 32 bits, sans compression.
 """
 import os
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+S = 1024
+K = S / 64
+def P(pts): return [(x * K, y * K) for x, y in pts]
+INK = (18, 9, 5, 255)
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(os.path.dirname(HERE), "Source", "Icon.tga")
-S = 512  # dessin en grand, réduit ensuite
+def vgrad(top, bottom, y0=0, y1=64):
+    g = Image.new("RGBA", (1, S))
+    for y in range(S):
+        t = min(1, max(0, (y / K - y0) / (y1 - y0)))
+        g.putpixel((0, y), tuple(int(a + (b - a) * t) for a, b in zip(top, bottom)) + (255,))
+    return g.resize((S, S))
+def mask(draw):
+    m = Image.new("L", (S, S), 0); draw(ImageDraw.Draw(m)); return m
+def poly(pts): return mask(lambda d: d.polygon(P(pts), fill=255))
+def grow(m, px):
+    # contour arrondi : flou puis seuil
+    r = px * K
+    return m.filter(ImageFilter.GaussianBlur(r)).point(lambda v: 255 if v > 14 else 0).filter(ImageFilter.GaussianBlur(2))
+def paint(img, m, top, bottom, y0, y1):
+    img.paste(vgrad(top, bottom, y0, y1), (0, 0), m)
+def outline(img, m, px): img.paste(INK, (0, 0), grow(m, px))
 
+def base():
+    img = Image.new("RGBA", (S, S), (20, 11, 8, 255))
+    halo = mask(lambda d: d.ellipse(P([(8, 10), (56, 60)]), fill=215)).filter(ImageFilter.GaussianBlur(9 * K))
+    img.paste((122, 58, 24, 255), (0, 0), halo)
+    def octo(i): 
+        a, b, c = 2.6 + i, 61.4 - i, 9.5
+        return [(a + c, a), (b - c, a), (b, a + c), (b, b - c), (b - c, b), (a + c, b), (a, b - c), (a, a + c)]
+    ring = ImageChops.subtract(poly(octo(0)), poly(octo(2.1)))
+    outline(img, ring, .35)
+    paint(img, ring, (255, 214, 118), (178, 118, 44), 2, 62)
+    return img
 
-def P(x, y):
-    return (x * S / 64, y * S / 64)
+def bang(img, cx, y0, y1, w):
+    h = y1 - y0; b = y0 + h * .66; r = h * .135
+    m = ImageChops.lighter(
+        mask(lambda d: (d.polygon(P([(cx - w, y0 + w * .7), (cx + w, y0 + w * .7), (cx + w * .42, b), (cx - w * .42, b)]), fill=255),
+                        d.ellipse(P([(cx - w, y0 - w * .05), (cx + w, y0 + w * 1.5)]), fill=255))),
+        mask(lambda d: d.ellipse(P([(cx - r, y1 - 2 * r), (cx + r, y1)]), fill=255)))
+    outline(img, m, 1.25)
+    paint(img, m, (255, 240, 60), (255, 168, 0), y0, y1)
+    lit = ImageChops.multiply(m, ImageChops.offset(m, int(-w * .75 * K), 0))
+    img.paste((255, 252, 190, 255), (0, 0), ImageChops.subtract(m, ImageChops.offset(m, int(.8 * K), int(.5 * K))).filter(ImageFilter.GaussianBlur(3)))
 
-
-def box(x0, y0, x1, y1):
-    return [P(x0, y0), P(x1, y1)]
-
-
-DARK = (38, 22, 8, 255)
-GOLD = (226, 170, 52, 255)
-GOLD_LIGHT = (250, 214, 110, 255)
-GLASS = (255, 226, 120, 255)
-GLASS_CORE = (255, 248, 210, 255)
-LINE = int(S / 64 * 2.6)
-
-img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-
-# Halo de la flamme, flou, sous le dessin.
-halo = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-ImageDraw.Draw(halo).ellipse(box(8, 14, 56, 60), fill=(255, 196, 70, 150))
-img.alpha_composite(halo.filter(ImageFilter.GaussianBlur(S / 14)))
-
-d = ImageDraw.Draw(img)
-
-# Anse.
-d.arc(box(22, 2, 42, 20), 180, 360, fill=DARK, width=LINE * 3)
-d.arc(box(22, 2, 42, 20), 180, 360, fill=GOLD, width=LINE)
-
-# Chapeau.
-d.polygon([P(18, 19), P(46, 19), P(41, 12), P(23, 12)], fill=GOLD, outline=DARK, width=LINE)
-d.rectangle(box(15, 18, 49, 23), fill=GOLD_LIGHT, outline=DARK, width=LINE)
-
-# Verre allumé, montants dorés.
-d.rounded_rectangle(box(17, 22, 47, 51), radius=S / 64 * 3, fill=GLASS, outline=DARK, width=LINE)
-d.ellipse(box(22, 28, 42, 48), fill=GLASS_CORE)
-d.rectangle(box(17, 22, 21, 51), fill=GOLD, outline=DARK, width=LINE)
-d.rectangle(box(43, 22, 47, 51), fill=GOLD, outline=DARK, width=LINE)
-
-# Pied.
-d.rectangle(box(14, 50, 50, 56), fill=GOLD_LIGHT, outline=DARK, width=LINE)
-d.polygon([P(20, 56), P(44, 56), P(41, 61), P(23, 61)], fill=GOLD, outline=DARK, width=LINE)
-
-# « ? » de quête au centre du verre.
-font = None
-for name in ("georgiab.ttf", "timesbd.ttf", "arialbd.ttf"):
-    try:
-        font = ImageFont.truetype(name, int(S / 64 * 22))
-        break
-    except OSError:
-        continue
-if font is None:
-    font = ImageFont.load_default()
-d.text(P(32, 37.5), "?", font=font, anchor="mm", fill=(150, 72, 0, 255),
-       stroke_width=int(S / 64 * 1.2), stroke_fill=DARK)
-
-img.resize((64, 64), Image.LANCZOS).save(OUT)
-print("Écrit", OUT)
+def lantern_icon():
+    img = base()
+    glow = mask(lambda d: d.ellipse(P([(10, 14), (54, 58)]), fill=230)).filter(ImageFilter.GaussianBlur(5 * K))
+    img.paste((240, 130, 24, 255), (0, 0), glow.point(lambda v: int(v * .7)))
+    hoop = mask(lambda d: d.arc(P([(23, 6), (41, 24)]), 180, 360, fill=255, width=int(2.4 * K)))
+    cap = poly([(25, 12.5), (39, 12.5), (46, 19), (46, 22), (18, 22), (18, 19)])
+    foot = poly([(17, 50), (47, 50), (47, 53), (42, 57), (22, 57), (17, 53)])
+    posts = mask(lambda d: (d.rectangle(P([(18.5, 22), (22, 50)]), fill=255), d.rectangle(P([(42, 22), (45.5, 50)]), fill=255)))
+    glass = poly([(20, 21), (44, 21), (44, 51), (20, 51)])
+    metal = ImageChops.lighter(ImageChops.lighter(hoop, cap), ImageChops.lighter(foot, posts))
+    outline(img, ImageChops.lighter(metal, glass), .95)
+    img.paste((58, 24, 10, 255), (0, 0), glass)
+    outline_m = ImageChops.multiply(grow(metal, .45), ImageChops.lighter(metal, glass)); img.paste(INK, (0, 0), outline_m)
+    paint(img, metal, (255, 214, 118), (164, 102, 34), 6, 58)
+    dd = ImageDraw.Draw(img)
+    dd.line(P([(18, 19.6), (46, 19.6)]), fill=(255, 238, 170, 255), width=int(.7 * K))
+    dd.line(P([(17.6, 51), (46.4, 51)]), fill=(255, 238, 170, 255), width=int(.7 * K))
+    bang(img, 32, 22, 50.5, 5)
+    return img
+if __name__ == "__main__":
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out = os.path.join(root, "Source", "Icon.tga")
+    lantern_icon().resize((64, 64), Image.LANCZOS).save(out)
+    print("Écrit", out)

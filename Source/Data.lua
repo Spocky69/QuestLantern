@@ -172,6 +172,31 @@ local function Normalize(name)
 end
 Data.Normalize = Normalize
 
+-- Zone de la base (AreaID) → sa carte (uiMapID), d'après les tables du jeu
+-- (UiMapAssignment, 1.60.2). Pas par les noms : la carte « Sombrivage » est la
+-- zone « Sombrivage (Darkshore) », et dix zones françaises diffèrent ainsi.
+local MAP_OF_AREA = {
+    [1] = 1426, [3] = 1418, [4] = 1419, [8] = 1435, [10] = 1431, [11] = 1437, [12] = 1429,
+    [14] = 1411, [15] = 1445, [16] = 1447, [17] = 1413, [28] = 1422, [33] = 1434, [36] = 1416,
+    [38] = 1432, [40] = 1436, [41] = 1430, [44] = 1433, [45] = 1417, [46] = 1428, [47] = 1425,
+    [51] = 1427, [85] = 1420, [130] = 1421, [139] = 1423, [141] = 1438, [148] = 1439, [215] = 1412,
+    [267] = 1424, [331] = 1440, [357] = 1444, [361] = 1448, [400] = 1441, [405] = 1443, [406] = 1442,
+    [440] = 1446, [490] = 1449, [493] = 1450, [616] = 2482, [618] = 1452, [1377] = 1451, [1497] = 1458,
+    [1519] = 1453, [1537] = 1455, [1637] = 1454, [1638] = 1456, [1657] = 1457, [16591] = 2548, [16593] = 2521,
+    [16651] = 2652,
+}
+
+-- La zone est-elle celle de cette carte ? Par le nom pour une zone que la
+-- table ne connaît pas encore.
+local function IsAreaOfMap(areaID, uiMapID, mapName)
+    local known = MAP_OF_AREA[areaID]
+    if known then
+        return known == uiMapID
+    end
+    local norm = Normalize(AreaName(areaID) or nil)
+    return norm ~= nil and norm == Normalize(mapName)
+end
+
 -- Petits mots qui changent d'une source à l'autre : « Bassin d'Arathi » et
 -- « Bassin Arathi » sont le même lieu.
 local SMALL_WORDS = { "de", "du", "des", "d", "la", "le", "les", "l", "the", "of" }
@@ -403,8 +428,25 @@ local function IsClothDonation(quest)
     return reputation ~= nil and #reputation > 0
 end
 
+-- Quête de la Saison de la découverte, restée dans QuestieDB mais absente de
+-- Forever (« Dragonslayer's Helm », en Orneval). QuestieDB ne le dit pas ;
+-- mais, dans leur plage de numéros, seules les quêtes de Forever ont un nom
+-- traduit (au-delà, des quêtes de Forever n'en ont pas non plus). Un client
+-- anglais ne peut donc pas les reconnaître.
+local SEASON_FIRST, SEASON_LAST = 78000, 83999
+local function IsOtherSeason(lib, questID)
+    if questID < SEASON_FIRST or questID > SEASON_LAST or GetLocale():sub(1, 2) == "en" or not lib.Quest.GetRaw then
+        return false
+    end
+    local ok, english = pcall(lib.Quest.GetRaw, questID, "name")
+    return ok and english ~= nil and english == lib.Quest.name(questID)
+end
+
 local function IndexQuest(build, questID)
     local lib = build.lib
+    if IsOtherSeason(lib, questID) then
+        return
+    end
     local quest = Reader(lib, questID)
     if not Available.FitsCharacter(quest, build.player) then
         return
@@ -1134,7 +1176,7 @@ end
 
 local areasOfMap = {}
 
--- Zones de la base qui portent le nom de cette carte.
+-- Zones de la base que montre cette carte.
 function Data.AreasForMap(uiMapID)
     if not Data.index then
         return {}
@@ -1145,7 +1187,7 @@ function Data.AreasForMap(uiMapID)
         local info = C_Map.GetMapInfo(uiMapID)
         if info and info.name then
             for areaID in pairs(Data.index) do
-                if AreaName(areaID) == info.name then
+                if IsAreaOfMap(areaID, uiMapID, info.name) then
                     areas[#areas + 1] = areaID
                 end
             end
@@ -1239,9 +1281,8 @@ local function Placer(uiMapID)
         return nil
     end
     if info.mapType == Enum.UIMapType.Zone then
-        local norm = Normalize(info.name)
         return function(areaID, x, y)
-            if Normalize(AreaName(areaID) or nil) == norm then
+            if IsAreaOfMap(areaID, uiMapID, info.name) then
                 return x / 100, y / 100
             end
         end, function(zoneID, x, y)
@@ -1271,7 +1312,7 @@ local function Placer(uiMapID)
         end
     end
     return function(areaID, x, y)
-        return InZone(zoneByName[Normalize(AreaName(areaID) or nil) or ""], x / 100, y / 100)
+        return InZone(MAP_OF_AREA[areaID] or zoneByName[Normalize(AreaName(areaID) or nil) or ""], x / 100, y / 100)
     end, InZone
 end
 
@@ -1358,6 +1399,31 @@ function Data.CountAvailable(dungeon, options)
         end
     end
     return count
+end
+
+-- Une même quête à moins de 5 % de la carte : un seul « ! ». QuestieDB note
+-- plusieurs positions voisines pour un donneur qui se déplace.
+local REPEAT_DISTANCE = 0.05
+function Data.WithoutRepeats(offers)
+    local kept, result = {}, {}
+    for _, offer in ipairs(offers) do
+        local places, near = kept[offer.questID], false
+        for _, place in ipairs(places or {}) do
+            if abs(place.x - offer.x) < REPEAT_DISTANCE and abs(place.y - offer.y) < REPEAT_DISTANCE then
+                near = true
+                break
+            end
+        end
+        if not near then
+            if not places then
+                places = {}
+                kept[offer.questID] = places
+            end
+            places[#places + 1] = offer
+            result[#result + 1] = offer
+        end
+    end
+    return result
 end
 
 -- Ajoute les quêtes de donjon aux quêtes de la zone, sans doublon : une
@@ -1459,7 +1525,7 @@ local function ZoneMapOf(areaID)
             end
         end
     end
-    return zoneByKey[LooseKey(AreaName(areaID) or nil) or ""]
+    return MAP_OF_AREA[areaID] or zoneByKey[LooseKey(AreaName(areaID) or nil) or ""]
 end
 
 -- La carte de zone et la position (0 à 1) du premier donneur de la quête ;

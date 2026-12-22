@@ -58,8 +58,14 @@ end
 function Methods:SetAlpha(alpha)
     self.alpha = alpha
 end
+function Methods:SetVertexColor(r, g, b)
+    self.vertexColor = { r, g, b }
+end
 function Methods:SetTextColor(r, g, b)
     self.color = { r, g, b }
+end
+function Methods:CreateMaskTexture()
+    return FakeRegion()
 end
 function Methods:SetDesaturated(desaturated)
     self.desaturated = desaturated and true or false
@@ -361,7 +367,7 @@ local function NewWorldMap()
         pin.template = template
         pin.Normal, pin.Icon, pin.Highlight, pin.Count = FakeRegion(), FakeRegion(), FakeRegion(), FakeRegion()
         pin.scripts, pin.events = {}, {}
-        pin.Swirl, pin.Badge = FakeRegion(), FakeRegion()
+        pin.Swirl = FakeRegion()
         pin.owningMap = self
         pin:OnLoad() -- la carte appelle OnLoad des nouveaux repères
         if pin.OnAcquired then

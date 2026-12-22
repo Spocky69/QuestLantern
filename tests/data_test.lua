@@ -659,3 +659,12 @@ test("cité Submergée : une suite hors du donjon, puis deux quêtes du donjon e
     expectEqual(GroupText(chains[1]), "140,141: 142,201 / 142,202 / 203")
     expectEqual(table.concat(Data.GroupSteps(chains[1]), ","), "140,141,142,201,202,203", "chaque étape une fois")
 end)
+
+test("zone dont le nom n'est pas celui de sa carte : ses quêtes y sont (Sombrivage)", function()
+    expectEqual(C_Map.GetMapInfo(World.WESTFALL).name == C_Map.GetAreaInfo(World.AREA_WESTFALL), false, "noms différents")
+    local Data = Start()
+    Npc(1, { spawns = { [World.AREA_WESTFALL] = { { 30, 50 } } } })
+    Quest(100, { startedBy = { { 1 } } })
+    Index(Data)
+    expectEqual(#Data.OffersOnMap(World.WESTFALL), 1)
+end)

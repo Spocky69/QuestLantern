@@ -35,10 +35,11 @@ local MAPS = {
 World.DEADMINES, World.STOCKADE, World.WAILING = 291, 225, 279
 World.DEADMINES_KEY = "map:291" -- clé du donjon trouvé par ses cartes
 
--- Zones de la base (AreaID), avec le nom que le jeu leur donne.
+-- Zones de la base (AreaID), avec le nom que le jeu leur donne : pas toujours
+-- celui de la carte.
 World.AREA_ELWYNN, World.AREA_WESTFALL, World.AREA_STORMWIND, World.AREA_DUROTAR = 12, 40, 1519, 14
 local AREAS = {
-    [12] = "Forêt d'Elwynn", [40] = "Marche de l'Ouest", [1519] = "Hurlevent", [14] = "Durotar",
+    [12] = "Forêt d'Elwynn", [40] = "Marche de l'Ouest (Westfall)", [1519] = "Hurlevent", [14] = "Durotar",
     [1581] = "Les Mortemines", [717] = "La Prison", [718] = "Cavernes des Lamentations",
     [796] = "Monastère écarlate", [5000] = "Ferme des Saldean",
     [3358] = "Bassin d'Arathi", [1977] = "Zul'Gurub", [2177] = "Arène des Gurubashi", [3428] = "Ahn'Qiraj",
@@ -270,6 +271,11 @@ end
 
 local function Entity(kind)
     return setmetatable({
+        -- Le nom anglais, avant traduction (rawName dans les tests).
+        GetRaw = function(id)
+            local row = World.db[kind][id]
+            return row and row.rawName
+        end,
         Exists = function(id)
             return World.db[kind][id] ~= nil
         end,

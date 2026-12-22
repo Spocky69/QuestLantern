@@ -54,10 +54,10 @@ end
 -- ---------------------------------------------------------------------------
 -- Menu
 
--- « Donjons… » : la liste des donjons et de leurs quêtes, dans le volet à
+-- « Quêtes de donjon… » : la liste des donjons et de leurs quêtes, dans le volet à
 -- droite de la carte (DungeonPanel.lua).
 local function AddDungeons(root, hasData)
-    local button = root:CreateButton(T("Donjons…", "Dungeons…"), function()
+    local button = root:CreateButton(T("Quêtes de donjon…", "Dungeon quests…"), function()
         ns.OpenDungeonPanel()
     end)
     button:SetTooltip(Tooltip(T(
@@ -88,38 +88,39 @@ function ns.MenuGenerator(_, root)
         or T("Installe l'addon QuestieDB pour les voir.", "Install the QuestieDB addon to see them.")))
     available:SetEnabled(hasData)
 
-    local zoneOptions = hasData and ns.db.available
-    local explored = root:CreateCheckbox(T("Seulement là où la carte est dévoilée", "Only where the map is revealed"),
-        function()
-            return zoneOptions and ns.db.exploredOnly
-        end, Toggle("exploredOnly"))
-    explored:SetTooltip(Tooltip(T(
-        "Pas de « ! » sous le brouillard de la carte. Les villes sont toujours montrées.",
-        "No “!” under the map fog. Cities are always shown.")))
-    explored:SetEnabled(zoneOptions)
-
-    local trivial = root:CreateCheckbox(T("Quêtes grises", "Low-level quests"), function()
+    -- Partout, coché = montré. exploredOnly, hideCloth et hidePvP disent
+    -- l'inverse : leur case est cochée quand le réglage est coupé.
+    local low = root:CreateCheckbox(T("Quêtes bas niveau", "Low-level quests"), function()
         return hasData and ns.db.trivial
     end, Toggle("trivial"))
-    trivial:SetTooltip(Tooltip(T(
-        "Aussi les quêtes trop basses pour rapporter de l'expérience.",
-        "Also quests too low to give experience.")))
-    trivial:SetEnabled(hasData)
+    low:SetTooltip(Tooltip(T(
+        "Les quêtes grises, trop basses pour rapporter de l'expérience.",
+        "Gray quests, too low to give experience.")))
+    low:SetEnabled(hasData)
 
-    local cloth = root:CreateCheckbox(T("Masquer les dons d'étoffe", "Hide cloth donations"), function()
-        return hasData and ns.db.hideCloth
+    local zoneOptions = hasData and ns.db.available
+    local fog = root:CreateCheckbox(T("Quêtes en zones non découvertes", "Quests in undiscovered areas"), function()
+        return zoneOptions and not ns.db.exploredOnly
+    end, Toggle("exploredOnly"))
+    fog:SetTooltip(Tooltip(T(
+        "Les quêtes disponibles là où la carte est encore cachée. Les villes sont toujours montrées.",
+        "Available quests where the map is still hidden. Cities are always shown.")))
+    fog:SetEnabled(zoneOptions)
+
+    local cloth = root:CreateCheckbox(T("Quêtes de dons d'étoffe", "Cloth donation quests"), function()
+        return hasData and not ns.db.hideCloth
     end, Toggle("hideCloth"))
     cloth:SetTooltip(Tooltip(T(
-        "Les quêtes des intendants qui demandent de l'étoffe (laine, soie, tisse-mage…) contre de la réputation.",
-        "Quartermaster quests asking for cloth (wool, silk, mageweave…) for reputation.")))
+        "Les quêtes qui demandent de l'étoffe (laine, soie, tisse-mage…) contre de la réputation.",
+        "Quests asking for cloth (wool, silk, mageweave…) for reputation.")))
     cloth:SetEnabled(hasData)
 
-    local pvp = root:CreateCheckbox(T("Masquer les quêtes JcJ", "Hide PvP quests"), function()
-        return hasData and ns.db.hidePvP
+    local pvp = root:CreateCheckbox(T("Quêtes JcJ", "PvP quests"), function()
+        return hasData and not ns.db.hidePvP
     end, Toggle("hidePvP"))
     pvp:SetTooltip(Tooltip(T(
-        "Les quêtes des champs de bataille et des arènes, sur la carte et dans l'onglet Donjons.",
-        "Battleground and arena quests, on the map and in the Dungeons tab.")))
+        "Les quêtes des champs de bataille et des arènes.",
+        "Battleground and arena quests.")))
     pvp:SetEnabled(hasData)
 
     AddDungeons(root, hasData)
@@ -138,6 +139,7 @@ end
 -- Bouton de la carte
 
 local BUTTON_SIZE, BUTTON_GAP = 32, 32
+local RING_X, RING_Y = 17, -16 -- centre de l'anneau
 
 function ns.CreateMapButton()
     if ns.button or not WorldMapFrame then
@@ -157,19 +159,28 @@ function ns.CreateMapButton()
     end
     button:SetPoint("TOPRIGHT", WorldMapFrame:GetCanvasContainer(), "TOPRIGHT", -4, offset)
 
-    -- Bouton rond du jeu : fond, icône, cerclage, lueur au survol.
+    -- Bouton rond du jeu : fond, icône, cerclage, lueur au survol. Le centre
+    -- de l'anneau n'est pas celui du bouton : 17, -16 depuis son coin, comme
+    -- les boutons de la carte du jeu (Blizzard_WorldMapTemplates.xml).
     local background = button:CreateTexture(nil, "BACKGROUND")
     background:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
-    background:SetSize(24, 24)
-    background:SetPoint("CENTER")
+    background:SetSize(25, 25)
+    background:SetPoint("CENTER", button, "TOPLEFT", RING_X, RING_Y)
+    -- La lanterne entière dans l'anneau ; coupée en rond, son cadre doré et
+    -- ses coins ne dépassent pas.
     local icon = button:CreateTexture(nil, "ARTWORK")
     icon:SetTexture("Interface\\AddOns\\QuestLantern\\Icon")
-    icon:SetSize(20, 20)
-    icon:SetPoint("CENTER")
+    icon:SetSize(24, 24)
+    icon:SetPoint("CENTER", button, "TOPLEFT", RING_X, RING_Y)
+    local mask = button:CreateMaskTexture()
+    mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetSize(21, 21)
+    mask:SetPoint("CENTER", icon, "CENTER")
+    icon:AddMaskTexture(mask)
     local border = button:CreateTexture(nil, "OVERLAY")
     border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
     border:SetSize(54, 54)
-    border:SetPoint("TOPLEFT", -2, 2)
+    border:SetPoint("TOPLEFT")
     button:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight", "ADD")
 
     button:SetScript("OnClick", function(self)

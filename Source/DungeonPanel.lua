@@ -57,9 +57,11 @@ local STATUS_ICONS = {
     complete = { atlas = "UI-QuestIcon-TurnIn-Normal", disc = true },
     active = { atlas = "Quest-In-Progress-Icon-yellow", disc = true },
     available = { atlas = "QuestNormal" },
-    trivial = { atlas = "QuestNormal", alpha = 0.5 },
-    -- Pas encore le niveau : on sait où la prendre, elle viendra. « ! » gris.
-    soon = { atlas = "QuestNormal", grey = true },
+    -- Bas niveau : « ! » gris, comme sur la carte (Offers.lua).
+    trivial = { atlas = "QuestNormal", alpha = 0.8, grey = true },
+    -- Pas encore le niveau : on sait où la prendre, elle viendra. « ! »
+    -- rouge : le gris veut dire bas niveau.
+    soon = { atlas = "QuestNormal", tint = { 255, 70, 50 } },
     -- Une quête à faire avant, ou une autre condition : le cadenas du jeu.
     locked = { atlas = "QuestSharing-QuestLog-Padlock" },
 }
@@ -78,7 +80,7 @@ local STATUS_TEXT = {
     complete = { T("Dans le journal, à rendre", "In the quest log, ready to turn in"), 1, 0.82, 0 },
     active = { T("Dans le journal", "In the quest log"), 1, 0.82, 0 },
     available = { T("À prendre", "Ready to pick up"), 1, 1, 1 },
-    trivial = { T("À prendre, mais grise", "Ready to pick up, but low level"), 0.6, 0.6, 0.6 },
+    trivial = { T("À prendre, bas niveau", "Ready to pick up, low level"), 0.6, 0.6, 0.6 },
 }
 
 -- ---------------------------------------------------------------------------
@@ -273,10 +275,14 @@ local function TitleColor(status, level)
     return color.r, color.g, color.b
 end
 
+local GREY_TINT = { 140, 140, 140 }
+
 local function StatusMarkup(status, reason)
     local icon = STATUS_ICONS[IconKey(status, reason)] or STATUS_ICONS.locked
-    if icon.atlas and icon.grey then
-        return CreateAtlasMarkup(icon.atlas, 14, 14, 0, 0, 140, 140, 140)
+    -- Le texte ne sait que teinter : un gris y est un « ! » assombri.
+    local tint = icon.tint or (icon.grey and GREY_TINT)
+    if icon.atlas and tint then
+        return CreateAtlasMarkup(icon.atlas, 14, 14, 0, 0, tint[1], tint[2], tint[3])
     elseif icon.atlas then
         return CreateAtlasMarkup(icon.atlas, 14, 14)
     end
@@ -284,6 +290,8 @@ local function StatusMarkup(status, reason)
 end
 
 local DISC_ATLAS = "UI-QuestPoi-QuestNumber" -- pastille des quêtes du journal
+
+local NO_TINT = { 255, 255, 255 } -- les lignes resservent : remettre la couleur
 
 local function SetStatusIcon(texture, status, reason, disc)
     local icon = STATUS_ICONS[IconKey(status, reason)] or STATUS_ICONS.locked
@@ -301,6 +309,8 @@ local function SetStatusIcon(texture, status, reason, disc)
     end
     texture:SetAlpha(icon.alpha or 1)
     texture:SetDesaturated(icon.grey == true)
+    local tint = icon.tint or NO_TINT
+    texture:SetVertexColor(tint[1] / 255, tint[2] / 255, tint[3] / 255)
 end
 
 -- L'infobulle d'une ligne : ses étapes jusqu'à la fin, puis le donneur de
@@ -456,6 +466,9 @@ local function NewHeaderRow(content)
     header.ButtonText:SetPoint("RIGHT", header.Levels, "LEFT", -6, 0)
     header.ButtonText:SetWordWrap(false)
     header:SetClickHandler(function(self)
+        if #self.dungeon.chains == 0 then
+            return -- aucune quête : rien à déplier
+        end
         Panel.expanded[self.dungeon.key] = not Panel.expanded[self.dungeon.key]
         Panel.Refresh()
     end)
@@ -479,7 +492,9 @@ local function NewChainRow(content)
     row.Check = NewTickBox(row)
     row.Check:SetPoint("RIGHT", -14, 0)
     row.Text = row:CreateFontString(nil, "ARTWORK", "GameFontNormalLeft")
-    row.Text:SetPoint("LEFT", row.Status, "RIGHT", 6, 0)
+    -- Accroché à la pastille, de largeur fixe (même cachée) : l'icône d'état
+    -- change de taille (« … » plus large que « ! ») et décalerait le nom.
+    row.Text:SetPoint("LEFT", row.Disc, "RIGHT", 4, 0)
     row.Text:SetPoint("RIGHT", row.Check, "LEFT", -8, 0)
     row.Text:SetWordWrap(false)
     -- La lueur jaune des lignes du journal, sous le titre.
@@ -585,7 +600,9 @@ function Panel.Refresh()
         header.color = { r, g, b }
         if CreateColor then
             header:SetTitleColor(false, CreateColor(r, g, b))
-            header:SetTitleColor(true, HIGHLIGHT_FONT_COLOR) -- blanc au survol, comme une quête du journal
+            -- Blanc au survol, comme une quête du journal ; sans quête, rien à
+            -- cliquer : la couleur ne change pas.
+            header:SetTitleColor(true, #paths > 0 and HIGHLIGHT_FONT_COLOR or CreateColor(r, g, b))
         end
         header:SetHeaderText(dungeon.name)
         if dungeon.minLevel and dungeon.minLevel > 0 then
@@ -594,14 +611,16 @@ function Panel.Refresh()
         else
             header.Levels:SetText("")
         end
-        -- Une aile sans quête (Monastère Écarlate - Armurerie) : pas de « 0/0 ».
-        header.Progress:SetText(#paths > 0 and format("%d/%d", done, #paths) or "")
-        if done == #paths then
+        -- Une aile sans quête (Monastère Écarlate - Armurerie) : « 0 », de la
+        -- couleur des autres, sans « + » ni clic.
+        header.Progress:SetText(#paths > 0 and format("%d/%d", done, #paths) or "0")
+        if #paths > 0 and done == #paths then
             header.Progress:SetTextColor(0.1, 1, 0.1)
         else
             header.Progress:SetTextColor(1, 1, 1)
         end
-        local expanded = Panel.expanded[dungeon.key] == true
+        local expanded = #paths > 0 and Panel.expanded[dungeon.key] == true
+        header.CollapseButton:SetShown(#paths > 0)
         header.CollapseButton:UpdateCollapsedState(not expanded)
         Place(header, HEADER_HEIGHT, HEADER_GAP)
 

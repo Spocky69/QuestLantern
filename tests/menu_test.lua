@@ -50,11 +50,11 @@ test("menu sans QuestieDB : ce qui en dépend est grisé, avec la raison", funct
         "title:Quest Lantern",
         "checkbox:Quêtes en cours",
         "checkbox:Quêtes disponibles (demande QuestieDB)",
-        "checkbox:Seulement là où la carte est dévoilée",
-        "checkbox:Quêtes grises",
-        "checkbox:Masquer les dons d'étoffe",
-        "checkbox:Masquer les quêtes JcJ",
-        "button:Donjons…",
+        "checkbox:Quêtes bas niveau",
+        "checkbox:Quêtes en zones non découvertes",
+        "checkbox:Quêtes de dons d'étoffe",
+        "checkbox:Quêtes JcJ",
+        "button:Quêtes de donjon…",
         "divider:nil",
         "button:Options…",
     }, " | "))
@@ -62,22 +62,27 @@ test("menu sans QuestieDB : ce qui en dépend est grisé, avec la raison", funct
     expectEqual(entries[3].enabled, false)
     expectEqual(entries[3].isSelected(), false, "pas cochée sans QuestieDB")
     expectEqual(Tooltip(entries[3])[2], "Installe l'addon QuestieDB pour les voir.")
-    expectEqual(entries[4].enabled, false, "dévoilée")
-    expectEqual(entries[5].enabled, false, "grises")
+    expectEqual(entries[4].enabled, false, "bas niveau")
+    expectEqual(entries[5].enabled, false, "non découvertes")
     expectEqual(entries[6].enabled, false, "étoffe")
     expectEqual(entries[7].enabled, false, "JcJ")
     expectEqual(entries[8].enabled, false, "donjons")
 end)
 
-test("menu avec QuestieDB : tout est actif ; dévoilée et grises décochées par défaut", function()
+test("menu avec QuestieDB : tout est actif ; coché = montré, bas niveau décochées par défaut", function()
     WithDeadmines()
     local entries = Menu()
     expectEqual(UI.entry(entries, "Quêtes disponibles").text, "Quêtes disponibles")
     expectEqual(UI.entry(entries, "Quêtes disponibles").isSelected(), true)
-    expectEqual(UI.entry(entries, "Seulement").enabled, true)
-    expectEqual(UI.entry(entries, "Seulement").isSelected(), false)
-    expectEqual(UI.entry(entries, "Quêtes grises").isSelected(), false)
-    UI.entry(entries, "Seulement").setSelected()
+    expectEqual(UI.entry(entries, "Quêtes bas niveau").isSelected(), false)
+    expectEqual(UI.entry(entries, "Quêtes en zones").enabled, true)
+    expectEqual(UI.entry(entries, "Quêtes en zones").isSelected(), true)
+    expectEqual(UI.entry(entries, "Quêtes de dons").isSelected(), true)
+    expectEqual(UI.entry(entries, "Quêtes JcJ").isSelected(), true)
+    UI.entry(entries, "Quêtes JcJ").setSelected()
+    expectEqual(QuestLanternDB.hidePvP, true, "décoché = caché")
+    expectEqual(UI.entry(Menu(), "Quêtes JcJ").isSelected(), false)
+    UI.entry(entries, "Quêtes en zones").setSelected()
     expectEqual(QuestLanternDB.exploredOnly, true)
     expectEqual(UI.settings.notified[#UI.settings.notified], "QuestLantern_exploredOnly", "page d'options prévenue")
 end)
@@ -94,21 +99,21 @@ test("menu : « Quêtes en cours » retire et remet les repères", function()
     expectEqual(#UI.pins(map), 1, "repères revenus")
 end)
 
-test("menu : sans les quêtes disponibles, « dévoilée » est grisée", function()
+test("menu : sans les quêtes disponibles, « non découvertes » est grisée", function()
     WithDeadmines()
     UI.entry(Menu(), "Quêtes disponibles").setSelected()
     expectEqual(QuestLanternDB.available, false)
-    expectEqual(UI.entry(Menu(), "Seulement").enabled, false)
-    expectEqual(UI.entry(Menu(), "Quêtes grises").enabled, true, "les grises valent aussi pour les donjons")
+    expectEqual(UI.entry(Menu(), "Quêtes en zones").enabled, false)
+    expectEqual(UI.entry(Menu(), "Quêtes bas niveau").enabled, true, "elles valent aussi pour les donjons")
 end)
 
 -- ---------------------------------------------------------------------------
 -- Donjons
 
-test("menu : « Donjons… » ouvre la carte sur l'onglet Donjons", function()
+test("menu : « Quêtes de donjon… » ouvre la carte sur l'onglet Donjons", function()
     WithDeadmines()
     WorldMapFrame.shown = false
-    UI.entry(Menu(), "Donjons").setSelected()
+    UI.entry(Menu(), "Quêtes de donjon").setSelected()
     expectEqual(WorldMapFrame.shown, true, "carte ouverte")
     expectEqual(QuestLanternDungeonPanel.shown, true, "onglet Donjons")
 end)
@@ -124,12 +129,16 @@ test("options : les mêmes cases dans Options > AddOns", function()
         names[i] = setting.variable
     end
     expectEqual(table.concat(names, ","),
-        "QuestLantern_enabled,QuestLantern_available,QuestLantern_exploredOnly,QuestLantern_trivial,QuestLantern_hideCloth,QuestLantern_hidePvP")
+        "QuestLantern_enabled,QuestLantern_available,QuestLantern_trivial,QuestLantern_exploredOnly,QuestLantern_hideCloth,QuestLantern_hidePvP")
     local enabled = UI.settings.byVariable.QuestLantern_enabled
     expectEqual(enabled:GetValue(), true)
     enabled:SetValue(false)
     expectEqual(QuestLanternDB.enabled, false, "la page écrit le réglage")
     expectEqual(enabled:GetValue(), false)
+    local pvp = UI.settings.byVariable.QuestLantern_hidePvP
+    expectEqual(pvp:GetValue(), true, "JcJ montrées")
+    pvp:SetValue(false)
+    expectEqual(QuestLanternDB.hidePvP, true, "décoché = caché")
     UI.entry(Menu(), "Options").setSelected()
     expectEqual(UI.settings.opened, 42, "« Options… » ouvre la page")
 end)

@@ -24,29 +24,32 @@ function ns.RegisterSettings()
     local category, layout = Settings.RegisterVerticalLayoutCategory("Quest Lantern")
     ns.settings = { category = category, layout = layout }
 
-    local function Option(key, name, tooltip)
+    -- inverted : réglage qui cache (exploredOnly, hideCloth, hidePvP). Sa case
+    -- dit l'inverse, pour que coché veuille toujours dire montré.
+    local function Option(key, name, tooltip, inverted)
+        inverted = inverted == true
         Checkbox(category, key, name, tooltip, function()
-            return ns.db[key] == true
+            return (ns.db[key] == true) ~= inverted
         end, function(value)
-            ns.SetOption(key, value)
-        end, ns.DEFAULTS[key])
+            ns.SetOption(key, value ~= inverted)
+        end, ns.DEFAULTS[key] ~= inverted)
     end
     Option("enabled", T("Quêtes en cours", "Current quests"),
         T("Sur les cartes des continents et du monde.", "On the continent and world maps."))
     Option("available", T("Quêtes disponibles", "Available quests"),
         T("Les quêtes que tu peux prendre, sur la carte de la zone. Demande l'addon QuestieDB.",
             "Quests you can pick up, on the zone map. Needs the QuestieDB addon."))
-    Option("exploredOnly", T("Seulement là où la carte est dévoilée", "Only where the map is revealed"),
-        T("Pas de « ! » sous le brouillard de la carte. Les villes sont toujours montrées.",
-            "No “!” under the map fog. Cities are always shown."))
-    Option("trivial", T("Quêtes grises", "Low-level quests"),
-        T("Aussi les quêtes trop basses pour rapporter de l'expérience.", "Also quests too low to give experience."))
-    Option("hideCloth", T("Masquer les dons d'étoffe", "Hide cloth donations"),
-        T("Les quêtes des intendants qui demandent de l'étoffe (laine, soie, tisse-mage…) contre de la réputation.",
-            "Quartermaster quests asking for cloth (wool, silk, mageweave…) for reputation."))
-    Option("hidePvP", T("Masquer les quêtes JcJ", "Hide PvP quests"),
-        T("Les quêtes des champs de bataille et des arènes, sur la carte et dans l'onglet Donjons.",
-            "Battleground and arena quests, on the map and in the Dungeons tab."))
+    Option("trivial", T("Quêtes bas niveau", "Low-level quests"),
+        T("Les quêtes grises, trop basses pour rapporter de l'expérience.",
+        "Gray quests, too low to give experience."))
+    Option("exploredOnly", T("Quêtes en zones non découvertes", "Quests in undiscovered areas"),
+        T("Les quêtes disponibles là où la carte est encore cachée. Les villes sont toujours montrées.",
+        "Available quests where the map is still hidden. Cities are always shown."), true)
+    Option("hideCloth", T("Quêtes de dons d'étoffe", "Cloth donation quests"),
+        T("Les quêtes qui demandent de l'étoffe (laine, soie, tisse-mage…) contre de la réputation.",
+            "Quests asking for cloth (wool, silk, mageweave…) for reputation."), true)
+    Option("hidePvP", T("Quêtes JcJ", "PvP quests"),
+        T("Les quêtes des champs de bataille et des arènes.", "Battleground and arena quests."), true)
 
     Settings.RegisterAddOnCategory(category)
 end
