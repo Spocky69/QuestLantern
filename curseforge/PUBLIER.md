@@ -1,32 +1,261 @@
-# Quest Lantern : publier sur CurseForge
+# Quest Lantern 1.0.0 : publier sur CurseForge
 
-## Créer le projet
+Fait par `python -I Outils/guide.py`, ne pas modifier à la main. [PUBLIER.html](PUBLIER.html) a le même contenu, avec un bouton « Copier » par champ.
 
-- **Name** : Quest Lantern
-- **Summary** : `summary.txt`
-- **Description** : tout `description.md`, éditeur réglé sur Markdown
-- **Logo** : `logo.png`
-- **Catégories** : Quests & Leveling (principale), Map & Minimap
-- **Licence** : All Rights Reserved (choix du 22/12)
-- **Images** : `screenshots/`, la légende dans la langue du jeu de la capture
+## 1. Créer le projet
 
-## Envoyer le fichier
+### Ouvrir CurseForge
 
-- **Fichier** : `Publication/QuestLantern-<version>.zip`, fait par `python -I Outils/paquet.py`
-- **Version du jeu** : saveur Forever, 1.60.1
-- **Type** : Release
-- **Changelog** : la section de la version dans `CHANGELOG.md`, en Markdown
-- **Relations** : QuestieDB, « Optional Dependency »
+Connecte-toi, puis crée un projet World of Warcraft de type Addon.
 
-## Après la création
+https://authors.curseforge.com/
 
-Ajouter le numéro du projet dans `Source/QuestLantern.toc` : `## X-Curse-Project-ID: <numéro>`.
+### Name
 
-## Images à faire en jeu
+Nom du projet.
 
-Sans autre addon visible sur la carte, si possible :
+````text
+Quest Lantern
+````
 
-1. carte du monde ou d'un continent, avec les quêtes en cours ;
-2. carte d'une zone avec des « ! » jaunes et gris, et l'infobulle de l'un d'eux ;
-3. volet des donjons, une ou deux suites dépliées ;
-4. menu du bouton rond ouvert.
+### Summary
+
+Résumé, une phrase en anglais.
+
+````text
+Your quests on every map, the quests you can pick up, and dungeon quests, with the game's own icons. Nothing more.
+````
+
+### Description
+
+Éditeur réglé sur Markdown. Anglais puis français.
+
+````text
+## English
+
+**The quests of the game's own map, at every zoom level, and nothing more.** Quest Lantern is a discreet quest addon for World of Warcraft Forever. It uses the game's own icons and stays on the world map: no tracker, no minimap icons, no automation, no chat messages.
+
+### Your current quests, everywhere
+- The game shows your quests on the zone map. Quest Lantern also shows them on the continent and world maps.
+- Icons that would overlap are merged into one, with the number of quests.
+
+### The quests you can pick up
+- On the zone map, a "!" where a quest is waiting for your character: your race, class, level, professions, reputation and finished quests are taken into account.
+- Yellow: useful. Gray: low level. Blue: repeatable. A small swirl marks a dungeon quest.
+- Click a "!" to set the game's map pin on it.
+
+### Dungeon and raid quests
+- A panel next to the map lists the dungeons and raids with their suggested levels and their quest chains.
+- Each line shows the step you are on, or the one to pick up, and tells you what is missing when you cannot take it yet.
+- Click a quest to see where it starts. Tick it to keep it on your maps.
+
+### Options
+The round lantern button on the map, or `/ql`, opens the menu. Ticked means shown: current quests, available quests, low-level quests, cloth donations, PvP quests, quests in undiscovered areas. The same options are in Esc > Options > AddOns.
+
+### QuestieDB
+Available quests and dungeon quests need the **QuestieDB** addon, which holds the quest data. Without it, Quest Lantern still shows your current quests. You do not need Questie itself.
+
+### Good to know
+- The game does not say which wing of a dungeon a quest belongs to. Quest Lantern works it out from the level of the quest's targets, so a quest may sit in the wrong wing.
+- Seasonal event quests and daily quests are not shown.
+- Languages: English and French.
+
+---
+
+## Français
+
+**Les quêtes de la carte du jeu, à tous les niveaux de zoom, et rien de plus.** Quest Lantern est un addon de quêtes discret pour World of Warcraft Forever. Il utilise les icônes du jeu et reste sur la carte du monde : pas de suivi à l'écran, rien sur la mini-carte, pas d'automatisation, pas de messages.
+
+### Vos quêtes en cours, partout
+- Le jeu montre vos quêtes sur la carte de la zone. Quest Lantern les montre aussi sur les cartes des continents et du monde.
+- Les icônes qui se chevaucheraient n'en font qu'une, avec le nombre de quêtes.
+
+### Les quêtes à prendre
+- Sur la carte de la zone, un « ! » là où une quête attend votre personnage : race, classe, niveau, métiers, réputation et quêtes déjà faites sont pris en compte.
+- Jaune : utile. Gris : bas niveau. Bleu : répétable. Un petit tourbillon marque une quête de donjon.
+- Un clic sur un « ! » y pose le repère du jeu.
+
+### Les quêtes de donjon et de raid
+- Un volet à côté de la carte liste les donjons et les raids, avec leurs niveaux conseillés et leurs suites de quêtes.
+- Chaque ligne montre l'étape où vous en êtes, ou celle à prendre, et dit ce qui manque quand elle n'est pas encore possible.
+- Un clic sur une quête montre où elle commence. Une coche la garde sur vos cartes.
+
+### Options
+Le bouton rond à la lanterne sur la carte, ou `/ql`, ouvre le menu. Coché veut dire affiché : quêtes en cours, disponibles, bas niveau, dons d'étoffe, JcJ, en zones non découvertes. Les mêmes options sont dans Échap > Options > AddOns.
+
+### QuestieDB
+Les quêtes à prendre et les quêtes de donjon demandent l'addon **QuestieDB**, qui contient les données des quêtes. Sans lui, Quest Lantern montre quand même vos quêtes en cours. Questie lui-même n'est pas nécessaire.
+
+### Bon à savoir
+- Le jeu ne dit pas à quelle aile d'un donjon appartient une quête. Quest Lantern le déduit du niveau des cibles : une quête peut donc être rangée dans la mauvaise aile.
+- Les quêtes des événements saisonniers et les quêtes journalières ne sont pas montrées.
+- Langues : anglais et français.
+````
+
+### Logo
+
+Image du projet, 400 x 400.
+
+![Logo](logo.png)
+
+[Ouvrir logo.png](logo.png)
+
+````text
+E:\Wow\QuestLantern\curseforge\logo.png
+````
+
+### Catégories
+
+Principale : Quests & Leveling. En plus : Map & Minimap.
+
+### Licence
+
+À choisir dans la liste.
+
+````text
+All Rights Reserved
+````
+
+### Source
+
+Adresse du code, dans les liens du projet.
+
+[Ouvrir](https://github.com/Spocky69/QuestLantern)
+
+````text
+https://github.com/Spocky69/QuestLantern
+````
+
+### Issues
+
+Adresse pour signaler un problème, dans les liens du projet.
+
+[Ouvrir](https://github.com/Spocky69/QuestLantern/issues)
+
+````text
+https://github.com/Spocky69/QuestLantern/issues
+````
+
+## 2. Envoyer le fichier
+
+### Fichier
+
+Colle ce chemin dans la fenêtre de choix de fichier.
+
+[Ouvrir le zip](../Publication/QuestLantern-1.0.0.zip)
+
+````text
+E:\Wow\QuestLantern\Publication\QuestLantern-1.0.0.zip
+````
+
+### Display name
+
+Nom affiché du fichier.
+
+````text
+Quest Lantern 1.0.0
+````
+
+### Release type
+
+Release.
+
+### Version du jeu
+
+World of Warcraft Forever, 1.60.1.
+
+### Changelog
+
+Réglé sur Markdown.
+
+````text
+## 1.0.0
+
+For World of Warcraft Forever.
+
+- Your current quests on the continent and world maps too, with the game's own icons.
+- The quests you can pick up on the zone map (needs QuestieDB): yellow "!" when useful, gray when low level, a small swirl for dungeon quests.
+- Dungeon and raid panel next to the map: levels, quest chains, the step you are on, and where to pick it up.
+- Options, from the round button on the map: low-level quests, cloth donations, PvP quests, undiscovered areas.
+- English and French.
+````
+
+### Relations
+
+Cherche QuestieDB et choisis « Optional Dependency ».
+
+````text
+QuestieDB
+````
+
+## 3. Ajouter les images
+
+### Image 1 : titre
+
+À capturer : Carte du monde ou d'un continent, avec tes quêtes en cours.
+
+````text
+Vos quêtes en cours, sur toutes les cartes
+````
+
+### Image 1 : légende
+
+Sous le même titre.
+
+````text
+Le jeu ne les montre que sur la carte de la zone ; Quest Lantern les montre aussi sur les continents et le monde.
+````
+
+### Image 2 : titre
+
+À capturer : Carte d'une zone avec des « ! » jaunes et gris, et l'infobulle de l'un d'eux.
+
+````text
+Les quêtes à prendre
+````
+
+### Image 2 : légende
+
+Sous le même titre.
+
+````text
+Jaune : utile. Gris : bas niveau. Un petit tourbillon marque une quête de donjon.
+````
+
+### Image 3 : titre
+
+À capturer : Volet des donjons, une ou deux lignes dépliées.
+
+````text
+Les quêtes de donjon et de raid
+````
+
+### Image 3 : légende
+
+Sous le même titre.
+
+````text
+Les suites de chaque donjon, avec l'étape où vous en êtes et l'endroit où la prendre.
+````
+
+### Image 4 : titre
+
+À capturer : Menu du bouton rond ouvert.
+
+````text
+Choisissez ce que montre la carte
+````
+
+### Image 4 : légende
+
+Sous le même titre.
+
+````text
+Coché veut dire affiché. Le bouton rond est sur la carte du monde.
+````
+
+## 4. Après la création
+
+### Numéro du projet
+
+Affiché sur la page du projet (Project ID). Donne-le à Claude : il l'ajoute à l'addon.
