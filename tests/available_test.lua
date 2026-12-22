@@ -62,6 +62,31 @@ test("personnage : ni événements saisonniers, ni journalières", function()
     expectEqual(Available.FitsCharacter(Quest({ questFlags = 8 }), Player()), true, "partageable seulement")
 end)
 
+test("personnage : ni quêtes dont la base ignore la condition", function()
+    local function Fits(fields, questID)
+        return Available.FitsCharacter(Quest(fields), Player(), questID)
+    end
+    -- Wiley l'aubergiste, à Cabestan : récompenses à débloquer sur le compte.
+    expectEqual(Fits({ requiredLevel = 1, questLevel = 60 }, 96339), false, "carabine de Forgefer")
+    expectEqual(Fits({ requiredLevel = 1, questLevel = 60, requiredClasses = 7 }, 96383), false, "la classe ne suffit pas")
+    expectEqual(Fits({ requiredLevel = 1, questLevel = 20, preQuestSingle = {}, parentQuest = 0, requiredSkill = { 0, 0 } }), false, "champs vides")
+    -- Les autres restent.
+    expectEqual(Fits({ requiredLevel = 1, questLevel = 19 }), true, "petit niveau")
+    expectEqual(Fits({ requiredLevel = 50, questLevel = 60 }), true, "vrai niveau requis")
+    expectEqual(Fits({ requiredLevel = 1, questLevel = -1 }), true, "niveau du personnage")
+    expectEqual(Fits({ requiredLevel = 1, questLevel = 23 }, 78261), true, "La Corne de Xelthos")
+end)
+
+test("personnage : une condition connue suffit à garder la quête", function()
+    for field, value in pairs({
+        preQuestSingle = { 95816 }, preQuestGroup = { 1, 2 }, parentQuest = 7, availableStartingWith = 10,
+        requiredSkill = { 171, 150 }, requiredMinRep = { 2586, 9000 }, requiredMaxRep = { 72, 3000 }, requiredSpell = -33,
+    }) do
+        local fields = { requiredLevel = 1, questLevel = 60, [field] = value }
+        expectEqual(Available.FitsCharacter(Quest(fields), Player(), 95817), true, field)
+    end
+end)
+
 -- ---------------------------------------------------------------------------
 -- Ce qui change en jouant
 

@@ -107,6 +107,16 @@ test("objets donneurs de quête, et quêtes lancées par un objet du sac ignoré
     expectEqual(Data.StarterName(2, 50), "Avis de recherche")
 end)
 
+test("condition inconnue de la base : pas de « ! », sauf La Corne de Xelthos", function()
+    local Data = Start()
+    Npc(1, { spawns = { [AREA_ELWYNN] = { { 50, 50 } } } })
+    Quest(100, { startedBy = { { 1 } } })
+    Quest(96339, { startedBy = { { 1 } }, requiredLevel = 1, questLevel = 60 })
+    Quest(78261, { startedBy = { { 1 } }, requiredLevel = 1, questLevel = 23 })
+    Index(Data)
+    expectEqual(Ids(Data.OffersOnMap(ELWYNN)), "100,78261")
+end)
+
 test("disponibilité vérifiée à l'affichage : faite, dans le journal, niveau", function()
     local Data = Start()
     Npc(1, { spawns = { [AREA_ELWYNN] = { { 50, 50 } } } })
@@ -667,4 +677,34 @@ test("zone dont le nom n'est pas celui de sa carte : ses quêtes y sont (Sombriv
     Quest(100, { startedBy = { { 1 } } })
     Index(Data)
     expectEqual(#Data.OffersOnMap(World.WESTFALL), 1)
+end)
+
+test("quête en plusieurs exemplaires (Le Décapeur 5200 !) : une seule suite, l'état de la copie faite", function()
+    local Data = Start()
+    Deadmines()
+    -- Deux machines, deux étapes : 210 ou 211, puis 212 ou 213.
+    local function Machine(questID, giver, name, other, previous)
+        Npc(giver, { name = "Machine " .. giver, spawns = { [AREA_WESTFALL] = { { giver, 50 } } } })
+        Quest(questID, { name = name, questLevel = 18, zoneOrSort = World.AREA_DEADMINES, startedBy = { { giver } },
+            exclusiveTo = { other }, preQuestSingle = previous })
+    end
+    Machine(210, 20, "Le Décapeur", 211)
+    Machine(211, 21, "Le Décapeur", 210)
+    Machine(212, 20, "Le Décapeur encore", 213, { 210, 211 })
+    Machine(213, 21, "Le Décapeur encore", 212, { 210, 211 })
+    -- Exclusives, mais de noms différents : deux vraies quêtes.
+    Machine(214, 20, "Un choix", 215)
+    Machine(215, 21, "L'autre choix", 214)
+    Index(Data)
+    local dungeon = Data.Dungeons()[1]
+    expectEqual(#dungeon.chains, 5, "les Mortemines (2), la machine (1), le choix (2)")
+    expectEqual(table.concat(Data.Steps(dungeon), ","), "200,210,212,214,215,201")
+    local checked = { [210] = true, [212] = true }
+    expectEqual(#Data.DungeonOffers(WESTFALL, checked), 1, "une machine sur la carte")
+    World.player.completed[211] = true -- faite à l'autre machine
+    local Status = Data.StatusReader()
+    expectEqual(Status(210), "done")
+    expectEqual(Status(212), "available")
+    World.player.log = { 213 }
+    expectEqual(Data.StatusReader()(212), "active", "la copie prise")
 end)

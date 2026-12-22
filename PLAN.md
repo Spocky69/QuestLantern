@@ -92,7 +92,8 @@ Fait au lot 2 (`Available.lua`, `Data.lua`, `Offers.lua`).
   - les quêtes d'une autre race ou classe ;
   - les PNJ de l'autre faction ;
   - les quêtes d'événements saisonniers (catégories du jeu : Fête lunaire, Sanssaint, Foire de Sombrelune…), parce que l'addon ne sait pas si l'événement a lieu ;
-  - les journalières, hebdomadaires et mensuelles.
+  - les journalières, hebdomadaires et mensuelles ;
+  - les quêtes dont la base ignore la condition (`LacksCondition`, voir les limites connues).
 - **Règles à l'affichage**, reprises de la liste de Questie (`QuestieDB.IsDoable`) et réécrites :
   - pas faite (sauf si répétable) et pas dans le journal ;
   - niveau requis atteint, niveau maximum pas dépassé ;
@@ -113,7 +114,9 @@ Fait au lot 2 (`Available.lua`, `Data.lua`, `Offers.lua`).
   - **nom de zone et nom de carte** (vu en jeu le 22/12 : aucune quête en Sombrivage) : le jeu nomme la carte « Sombrivage » et la zone « Sombrivage (Darkshore) ». Dix zones françaises et trois allemandes diffèrent ainsi. La zone et sa carte sont reliées par leurs numéros (`MAP_OF_AREA`, 50 cartes, tables du jeu 1.60.2) ; le nom ne sert plus que pour une zone ajoutée depuis ;
   - **donneur à plusieurs positions voisines** : une même quête à moins de 5 % de la carte n'a qu'un « ! » ;
   - **quêtes grises** : le « ! » est en gris (demande du 22/12), et plus seulement transparent ;
-  - la liste des quêtes cachées de Questie (quêtes retirées, JcJ disparues…) est dans Questie, pas dans QuestieDB ; seules les catégories d'événements sont écartées ;
+  - **quêtes en plusieurs exemplaires** (vu le 22/12 : « Le Décapeur 5200 ! » trois fois dans Gnomeregan, un par machine) : même nom, même niveau, et chacune exclut l'autre. Le volet n'en garde qu'une (`MergeTwins`), avec l'état de la copie la plus avancée ;
+  - la liste des quêtes cachées de Questie (quêtes retirées, JcJ disparues…) est dans Questie, pas dans QuestieDB ; l'addon n'écarte que les catégories d'événements et les quêtes sans condition connue ;
+  - **condition inconnue de la base** (vu en jeu le 22/12 : deux « Récompense d'héritage » chez Wiley, à Cabestan) : QuestieDB les dit prenables dès le niveau 1, sans rien d'autre à remplir. L'addon écarte donc les quêtes de niveau 20 ou plus, de niveau requis 1, sans prérequis, métier, réputation ni sort : surtout les livres de la bibliothèque de Hurlevent, les caisses scellées, le concours de pêche et les chevalières de mérite. « La Corne de Xelthos » (78261) est gardée par exception. La règle cache aussi cinq quêtes de niveau 60 que Questie montre (9415, 9416, 9419, 9422, 98372) ;
   - une compétence rangée sous un en-tête replié de la fenêtre des compétences n'est pas vue ;
   - une faction jamais rencontrée compte pour 0 point de réputation.
 
@@ -256,4 +259,5 @@ Tests hors du jeu avec lupa, comme Forever Auction : `python -I Outils\lua_test.
 | 3 quinquies | Raids reconnus par leurs quêtes de raid, la recherche de groupe ne les proposant pas à ce niveau ; version 0.5.0 | **Écrit le 21/12** (105 tests hors du jeu, règle tirée des vraies données) ; **testé en jeu le 22/12, commité** |
 | 3 sexies | Suites remontées jusqu'à leurs prérequis hors du donjon ; clic sur une suite : la région du donneur, qui brille ; version 0.5.0 | **Écrit le 21/12** (110 tests hors du jeu, prérequis vérifiés sur la vraie QuestieDB) ; **testé en jeu le 22/12, commité** |
 | 3 septies | Ailes séparées (Monastère Écarlate en 4), petit tourbillon après le nom des quêtes de donjon, « ! » gris pour un blocage de niveau, pastille du journal, suites qui partagent un prérequis : une ligne tant qu'elles en sont à la même quête, puis une chacune ; chaque ligne au nom de l'étape en cours ; version 0.5.0 | **Écrit le 21/12** (121 tests hors du jeu) ; **testé en jeu le 22/12, commité** |
-| 4 | Publication CurseForge : version 1.0.0, page (`curseforge/`), notes (`CHANGELOG.md`), zip (`python -I Outils\paquet.py`), QuestieDB en dépendance facultative | **Préparé le 22/12**, guide complet dans `curseforge/PUBLIER.html` (`python -I Outils\guide.py`) ; versions suivantes envoyées par GitHub à chaque tag, comme Forever Auction (`.github/workflows/release.yml`, `.pkgmeta`, secret `CF_API_KEY`) ; licence All Rights Reserved ; images faites (`curseforge/screenshots`) ; reste la mise en ligne |
+| 4 | Publication CurseForge : version 1.0.0, page (`curseforge/`), notes (`CHANGELOG.md`), zip (`python -I Outils\paquet.py`), QuestieDB en dépendance facultative | **Préparé le 22/12**, guide complet dans `curseforge/PUBLIER.html` (`python -I Outils\guide.py`) ; versions suivantes envoyées par GitHub à chaque tag, comme Forever Auction (`.github/workflows/release.yml`, `.pkgmeta`, secret `CF_API_KEY`) ; licence All Rights Reserved ; images faites (`curseforge/screenshots`) ; 1.0.0 envoyée le 22/12, en attente de validation |
+| 5 | Version 1.0.1 : quêtes sans condition connue cachées, quêtes en plusieurs exemplaires réunies | **Écrit le 22/12**, à tester en jeu ; à publier par un tag une fois la 1.0.0 acceptée par CurseForge |

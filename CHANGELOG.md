@@ -1,5 +1,10 @@
 # Quest Lantern
 
+## 1.0.1
+
+- Quests that look available but need something the quest data does not know (heirloom rewards, sealed crates, library books...) no longer show a "!".
+- Dungeon panel: a quest that exists in several copies, of which you can only do one, now shows once ("The Sparklematic 5200!" in Gnomeregan).
+
 ## 1.0.0
 
 For World of Warcraft Forever.

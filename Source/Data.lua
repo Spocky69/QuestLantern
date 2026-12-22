@@ -9,7 +9,8 @@
 --   index[zone de la base] = { { quête, 1 = PNJ ou 2 = objet, donneur }, ... }
 --   les quêtes de chaque donjon (Data.Dungeons).
 -- Les quêtes qui ne serviront jamais au personnage (autre race, autre classe,
--- événements, journalières) et les PNJ de l'autre faction n'y entrent pas.
+-- événements, journalières, condition inconnue de la base) et les PNJ de
+-- l'autre faction n'y entrent pas.
 --
 -- Les zones de la base (AreaID) ne sont pas les cartes du jeu (UiMapID) : on
 -- les relie par leur nom, que le jeu donne dans la langue du client pour les
@@ -453,7 +454,7 @@ local function IndexQuest(build, questID)
         return
     end
     local quest = Reader(lib, questID)
-    if not Available.FitsCharacter(quest, build.player) then
+    if not Available.FitsCharacter(quest, build.player, questID) then
         return
     end
     if IsClothDonation(quest) then
@@ -497,6 +498,7 @@ function Data.StartIndex()
         previousOf = {},
         instanceAreas = {},
         dungeonOf = {},
+        twins = {}, -- quête → ses copies (MergeTwins)
         pvp = {},
         stats = { groupfinder = 0, entrances = 0, maps = 0, areas = 0, battlegrounds = 0, raids = 0 },
         cloth = {},
@@ -588,7 +590,7 @@ local function Fits(lib, build, questID)
     if not ok or not exists then
         return false
     end
-    local fits, result = pcall(Available.FitsCharacter, Reader(lib, questID), build.player)
+    local fits, result = pcall(Available.FitsCharacter, Reader(lib, questID), build.player, questID)
     return fits and result
 end
 
@@ -717,6 +719,36 @@ function Data.GroupSteps(group)
         end
     end
     return steps
+end
+
+-- La même quête en plusieurs exemplaires, dont on ne peut faire qu'un : « Le
+-- Décapeur 5200 ! » de Gnomeregan en a un par machine. Même nom, même niveau,
+-- et chacun exclut l'autre. Rend les quêtes sans ces copies ; twins[quête
+-- gardée] = ses copies.
+local function MergeTwins(lib, quests, twins)
+    local function Same(a, b)
+        return IndexOf(lib.Quest.exclusiveTo(a) or {}, b) and IndexOf(lib.Quest.exclusiveTo(b) or {}, a)
+            and lib.Quest.name(a) == lib.Quest.name(b) and Level(lib, a) == Level(lib, b)
+    end
+    local ordered, kept = Slice(quests, 1, #quests), {}
+    sort(ordered)
+    for _, questID in ipairs(ordered) do
+        local twinOf
+        for _, other in ipairs(kept) do
+            local ok, same = pcall(Same, other, questID)
+            if ok and same then
+                twinOf = other
+                break
+            end
+        end
+        if twinOf then
+            twins[twinOf] = twins[twinOf] or {}
+            twins[twinOf][#twins[twinOf] + 1] = questID
+        else
+            kept[#kept + 1] = questID
+        end
+    end
+    return kept
 end
 
 -- Les suites de quêtes d'un donjon : { questID, ... } de la première étape à
@@ -1032,7 +1064,7 @@ local function FinishDungeons(build)
                 if dungeon.lfgMin and dungeon.lfgMax then
                     dungeon.minLevel, dungeon.maxLevel = dungeon.lfgMin, dungeon.lfgMax -- niveaux conseillés du jeu
                 end
-                dungeon.chains = Chains(lib, dungeon.quests, build)
+                dungeon.chains = Chains(lib, MergeTwins(lib, dungeon.quests, build.twins), build)
                 list[#list + 1] = dungeon
             end
         end
@@ -1061,7 +1093,7 @@ function Data.BuildStep(count)
     build.position = last + 1
     if build.position > #ids then
         Data.dungeons, Data.dungeonStats = FinishDungeons(build), build.stats
-        Data.dungeonOf, Data.cloth, Data.pvp = build.dungeonOf, build.cloth, build.pvp
+        Data.dungeonOf, Data.cloth, Data.pvp, Data.twins = build.dungeonOf, build.cloth, build.pvp, build.twins
         Data.index, Data.build = build.index, nil
         return true
     end
@@ -1351,6 +1383,13 @@ function Data.DungeonOffers(uiMapID, selected, options)
         for _, questID in ipairs(Data.Steps(dungeon)) do
             if selected[questID] then
                 local verdict = Verdict(questID)
+                for _, twinID in ipairs(not verdict and Data.twins and Data.twins[questID] or {}) do
+                    verdict = verdict or Verdict(twinID)
+                    if verdict then
+                        questID = twinID -- la copie qui se prend
+                        break
+                    end
+                end
                 local startedBy = verdict and lib.Quest.startedBy(questID)
                 for kind, starters in pairs(startedBy and { [NPC] = startedBy[1], [OBJECT] = startedBy[2] } or {}) do
                     local entity = kind == NPC and lib.Npc or lib.Object
@@ -1460,6 +1499,8 @@ end
 --   "active"    dans le journal
 --   "available" à prendre ; "trivial" à prendre, mais grise
 --   "locked"    pas encore : raison et valeur d'Available.Check
+local STATUS_RANK = { locked = 0, trivial = 1, available = 2, active = 3, complete = 4, done = 5 }
+
 function Data.StatusReader()
     local lib = Data.Lib()
     if not lib then
@@ -1468,7 +1509,7 @@ function Data.StatusReader()
         end
     end
     local player = Data.Player(lib)
-    return function(questID)
+    local function Status(questID)
         local quest = Reader(lib, questID)
         local ok, available, reason, value = pcall(Available.Check, questID, quest, player)
         if not ok then
@@ -1484,6 +1525,17 @@ function Data.StatusReader()
             return C_QuestLog.IsComplete(questID) and "complete" or "active"
         end
         return "locked", reason, value
+    end
+    -- Une quête en plusieurs exemplaires (MergeTwins) a l'état du plus avancé.
+    return function(questID)
+        local status, reason, value = Status(questID)
+        for _, twinID in ipairs(Data.twins and Data.twins[questID] or {}) do
+            local other, otherReason, otherValue = Status(twinID)
+            if STATUS_RANK[other] > STATUS_RANK[status] then
+                status, reason, value = other, otherReason, otherValue
+            end
+        end
+        return status, reason, value
     end
 end
 

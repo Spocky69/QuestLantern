@@ -6,7 +6,8 @@
 -- race, classe, niveau, prérequis, quêtes exclusives, suite de la chaîne,
 -- quêtes d'introduction (breadcrumbs), métier, réputation, sort.
 -- En plus, l'addon écarte ce qu'il ne peut pas savoir sans le PNJ sous les
--- yeux : les quêtes d'événements saisonniers et les quêtes journalières.
+-- yeux : les quêtes d'événements saisonniers, les quêtes journalières et
+-- celles dont la base ne connaît pas la condition (LacksCondition).
 --
 -- Pas d'interface ni d'API du jeu ici : quest(field) lit un champ de la base,
 -- player décrit le personnage (Data.lua le remplit dans le jeu, les tests à
@@ -64,15 +65,49 @@ function Available.IsRepeatable(quest)
     return HasBit(quest("specialFlags"), REPEATABLE)
 end
 
+-- Quête dont la base ignore la vraie condition : de niveau 20 ou plus, elle la
+-- dit prenable dès le niveau 1, sans rien d'autre à remplir. En jeu, il faut
+-- autre chose, que l'addon ne peut pas voir : une récompense débloquée sur le
+-- compte, un livre ou une caisse à rapporter, un concours en cours... Vu chez
+-- Wiley l'aubergiste, à Cabestan (« Récompense d'héritage »). La classe et la
+-- race ne comptent pas comme une condition : l'une de ces récompenses en a.
+local UNKNOWN_FROM = 20
+local CONDITIONS = {
+    "preQuestSingle", "preQuestGroup", "parentQuest", "availableStartingWith",
+    "requiredSkill", "requiredMinRep", "requiredMaxRep", "requiredSpell",
+}
+-- Vraies quêtes ouvertes à tous malgré tout : La Corne de Xelthos (voleur).
+local REALLY_OPEN = { [78261] = true }
+
+function Available.LacksCondition(quest, questID)
+    local minLevel, level = quest("requiredLevel"), quest("questLevel")
+    if not minLevel or minLevel > 1 or not level or level < UNKNOWN_FROM or REALLY_OPEN[questID] then
+        return false
+    end
+    for _, field in ipairs(CONDITIONS) do
+        local value = quest(field)
+        if type(value) == "table" then
+            value = value[1]
+        end
+        if Known(value) then
+            return false
+        end
+    end
+    return true
+end
+
 -- Ce qui ne change pas pour un personnage : on l'écarte dès l'index
 -- (Data.lua), pour ne garder que les quêtes qui peuvent un jour lui servir.
-function Available.FitsCharacter(quest, player)
+function Available.FitsCharacter(quest, player, questID)
     local sort = quest("zoneOrSort")
     if sort and EVENT_SORTS[sort] then
         return false
     end
     local flags = quest("questFlags")
     if HasBit(flags, DAILY) or HasBit(flags, WEEKLY) or HasBit(flags, MONTHLY) then
+        return false
+    end
+    if Available.LacksCondition(quest, questID) then
         return false
     end
     return MaskAllows(quest("requiredRaces"), player.raceMask) and MaskAllows(quest("requiredClasses"), player.classMask)
