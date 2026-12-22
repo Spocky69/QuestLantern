@@ -42,14 +42,14 @@ function ns.RegisterSettings()
     Option("trivial", T("Quêtes bas niveau", "Low-level quests"),
         T("Les quêtes grises, trop basses pour rapporter de l'expérience.",
         "Gray quests, too low to give experience."))
-    Option("exploredOnly", T("Quêtes en zones non découvertes", "Quests in undiscovered areas"),
-        T("Les quêtes disponibles là où la carte est encore cachée. Les villes sont toujours montrées.",
-        "Available quests where the map is still hidden. Cities are always shown."), true)
     Option("hideCloth", T("Quêtes de dons d'étoffe", "Cloth donation quests"),
         T("Les quêtes qui demandent de l'étoffe (laine, soie, tisse-mage…) contre de la réputation.",
             "Quests asking for cloth (wool, silk, mageweave…) for reputation."), true)
     Option("hidePvP", T("Quêtes JcJ", "PvP quests"),
         T("Les quêtes des champs de bataille et des arènes.", "Battleground and arena quests."), true)
+    Option("exploredOnly", T("Quêtes en zones non découvertes", "Quests in undiscovered areas"),
+        T("Les quêtes disponibles là où la carte est encore cachée. Les villes sont toujours montrées.",
+        "Available quests where the map is still hidden. Cities are always shown."), true)
 
     Settings.RegisterAddOnCategory(category)
 end

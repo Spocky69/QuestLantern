@@ -191,8 +191,8 @@ Fait le 21/12 (`Menu.lua`, `DungeonTab.lua`, `Settings.lua`).
   - Quêtes en cours (continents et monde)
   - Quêtes disponibles ; sans QuestieDB, l'entrée est grisée et son infobulle dit d'installer QuestieDB
   - Quêtes bas niveau (pour la zone comme pour les donjons)
-  - Quêtes en zones non découvertes ; grisée si les quêtes disponibles sont coupées
   - Quêtes de dons d'étoffe, Quêtes JcJ (5.5)
+  - Quêtes en zones non découvertes ; grisée si les quêtes disponibles sont coupées
   - **Coché = montré**, partout (demande du 22/12 : « Masquer… » et « Seulement… » disaient l'inverse des autres). Les réglages enregistrés gardent leur nom et leur sens (`hideCloth`, `hidePvP`, `exploredOnly`), seule la case est inversée
   - Quêtes de donjon… : ouvre la carte et le volet des donjons
   - Options… : ouvre la page de l'addon dans les options du jeu

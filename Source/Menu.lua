@@ -98,15 +98,6 @@ function ns.MenuGenerator(_, root)
         "Gray quests, too low to give experience.")))
     low:SetEnabled(hasData)
 
-    local zoneOptions = hasData and ns.db.available
-    local fog = root:CreateCheckbox(T("Quêtes en zones non découvertes", "Quests in undiscovered areas"), function()
-        return zoneOptions and not ns.db.exploredOnly
-    end, Toggle("exploredOnly"))
-    fog:SetTooltip(Tooltip(T(
-        "Les quêtes disponibles là où la carte est encore cachée. Les villes sont toujours montrées.",
-        "Available quests where the map is still hidden. Cities are always shown.")))
-    fog:SetEnabled(zoneOptions)
-
     local cloth = root:CreateCheckbox(T("Quêtes de dons d'étoffe", "Cloth donation quests"), function()
         return hasData and not ns.db.hideCloth
     end, Toggle("hideCloth"))
@@ -122,6 +113,15 @@ function ns.MenuGenerator(_, root)
         "Les quêtes des champs de bataille et des arènes.",
         "Battleground and arena quests.")))
     pvp:SetEnabled(hasData)
+
+    local zoneOptions = hasData and ns.db.available
+    local fog = root:CreateCheckbox(T("Quêtes en zones non découvertes", "Quests in undiscovered areas"), function()
+        return zoneOptions and not ns.db.exploredOnly
+    end, Toggle("exploredOnly"))
+    fog:SetTooltip(Tooltip(T(
+        "Les quêtes disponibles là où la carte est encore cachée. Les villes sont toujours montrées.",
+        "Available quests where the map is still hidden. Cities are always shown.")))
+    fog:SetEnabled(zoneOptions)
 
     AddDungeons(root, hasData)
 

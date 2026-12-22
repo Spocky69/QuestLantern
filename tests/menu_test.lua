@@ -51,9 +51,9 @@ test("menu sans QuestieDB : ce qui en dépend est grisé, avec la raison", funct
         "checkbox:Quêtes en cours",
         "checkbox:Quêtes disponibles (demande QuestieDB)",
         "checkbox:Quêtes bas niveau",
-        "checkbox:Quêtes en zones non découvertes",
         "checkbox:Quêtes de dons d'étoffe",
         "checkbox:Quêtes JcJ",
+        "checkbox:Quêtes en zones non découvertes",
         "button:Quêtes de donjon…",
         "divider:nil",
         "button:Options…",
@@ -63,9 +63,9 @@ test("menu sans QuestieDB : ce qui en dépend est grisé, avec la raison", funct
     expectEqual(entries[3].isSelected(), false, "pas cochée sans QuestieDB")
     expectEqual(Tooltip(entries[3])[2], "Installe l'addon QuestieDB pour les voir.")
     expectEqual(entries[4].enabled, false, "bas niveau")
-    expectEqual(entries[5].enabled, false, "non découvertes")
-    expectEqual(entries[6].enabled, false, "étoffe")
-    expectEqual(entries[7].enabled, false, "JcJ")
+    expectEqual(entries[5].enabled, false, "étoffe")
+    expectEqual(entries[6].enabled, false, "JcJ")
+    expectEqual(entries[7].enabled, false, "non découvertes")
     expectEqual(entries[8].enabled, false, "donjons")
 end)
 
@@ -129,7 +129,7 @@ test("options : les mêmes cases dans Options > AddOns", function()
         names[i] = setting.variable
     end
     expectEqual(table.concat(names, ","),
-        "QuestLantern_enabled,QuestLantern_available,QuestLantern_trivial,QuestLantern_exploredOnly,QuestLantern_hideCloth,QuestLantern_hidePvP")
+        "QuestLantern_enabled,QuestLantern_available,QuestLantern_trivial,QuestLantern_hideCloth,QuestLantern_hidePvP,QuestLantern_exploredOnly")
     local enabled = UI.settings.byVariable.QuestLantern_enabled
     expectEqual(enabled:GetValue(), true)
     enabled:SetValue(false)
