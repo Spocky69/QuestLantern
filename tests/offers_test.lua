@@ -229,14 +229,17 @@ test("donneur à plusieurs positions voisines : un seul « ! » ; loin, un autre
     expectEqual(#pins[1].offers, 2, "les deux quêtes ensemble")
 end)
 
-test("quête d'une autre saison (nom jamais traduit) : absente ; traduite : présente", function()
+test("quêtes d'une autre saison : absentes dans toutes les langues ; leurs voisines : présentes", function()
     local _, map = Start(function()
         Npc(1, { name = "Alonso", spawns = { [AREA_ELWYNN] = { { 42, 69.2 } } } })
-        Quest(78132, { name = "Dragonslayer's Helm", rawName = "Dragonslayer's Helm", questLevel = 8, startedBy = { { 1 } } })
-        Quest(78088, { name = "Un artéfact étrange", rawName = "A Strange Artifact", questLevel = 8, startedBy = { { 1 } } })
-        Quest(84180, { name = "Anthion's Parting Words", rawName = "Anthion's Parting Words", questLevel = 8, startedBy = { { 1 } } })
+        for _, questID in ipairs({ 78132, 78134, 81747, 81874, 82662 }) do
+            Quest(questID, { name = "Season " .. questID, questLevel = 8, startedBy = { { 1 } } })
+        end
+        for _, questID in ipairs({ 78088, 78135, 79953, 81790, 81951, 84180 }) do
+            Quest(questID, { name = "Forever " .. questID, questLevel = 8, startedBy = { { 1 } } })
+        end
     end)
     local pins = UI.pins(map, OFFER_PIN)
     expectEqual(#pins, 1)
-    expectEqual(#pins[1].offers, 2, "sans celle de la saison")
+    expectEqual(#pins[1].offers, 6)
 end)

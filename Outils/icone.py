@@ -4,7 +4,8 @@ halo chaud, cadre doré à huit pans, objet cerné de noir, tons tranchés.
 
     python Outils/icone.py
 
-Écrit Source/Icon.tga : 64 x 64, 32 bits, sans compression.
+Écrit Source/Icon.tga (64 x 64, 32 bits, sans compression) et le logo de la page
+CurseForge, curseforge/logo.png (400 x 400).
 """
 import os
 
@@ -78,3 +79,6 @@ if __name__ == "__main__":
     out = os.path.join(root, "Source", "Icon.tga")
     lantern_icon().resize((64, 64), Image.LANCZOS).save(out)
     print("Écrit", out)
+    logo = os.path.join(root, "curseforge", "logo.png")
+    lantern_icon().resize((400, 400), Image.LANCZOS).save(logo)
+    print("Écrit", logo)

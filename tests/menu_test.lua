@@ -159,3 +159,22 @@ test("/ql info : donjons trouvés, et par quelle source", function()
     local printed = UI.printed()
     expectEqual(printed[4], "Donjons 1, raids 0. Trouvés par la recherche de groupe 0, les entrées 0, les cartes 3, les instances 0, les champs de bataille 0, les quêtes de raid 0.")
 end)
+
+test("client anglais : menu et volet en anglais", function()
+    local GameLocale = GetLocale
+    function GetLocale()
+        return "enUS"
+    end
+    local ok, problem = pcall(function()
+        WithDeadmines()
+        local entries = Menu()
+        expectEqual(UI.entry(entries, "Quests in undiscovered areas").enabled, true)
+        UI.entry(entries, "Dungeon quests").setSelected()
+        expectEqual(QuestLanternDungeonPanel.shown, true)
+        expectEqual(QuestLanternDungeonPanel.ShowLowLabel.text, "Low-level dungeons")
+    end)
+    GetLocale = GameLocale
+    if not ok then
+        error(problem, 0)
+    end
+end)

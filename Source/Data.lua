@@ -428,23 +428,28 @@ local function IsClothDonation(quest)
     return reputation ~= nil and #reputation > 0
 end
 
--- Quête de la Saison de la découverte, restée dans QuestieDB mais absente de
--- Forever (« Dragonslayer's Helm », en Orneval). QuestieDB ne le dit pas ;
--- mais, dans leur plage de numéros, seules les quêtes de Forever ont un nom
--- traduit (au-delà, des quêtes de Forever n'en ont pas non plus). Un client
--- anglais ne peut donc pas les reconnaître.
-local SEASON_FIRST, SEASON_LAST = 78000, 83999
-local function IsOtherSeason(lib, questID)
-    if questID < SEASON_FIRST or questID > SEASON_LAST or GetLocale():sub(1, 2) == "en" or not lib.Quest.GetRaw then
-        return false
+-- Quêtes de la Saison de la découverte, restées dans QuestieDB mais absentes
+-- de Forever (« Dragonslayer's Helm », en Orneval). Repérées une fois pour
+-- toutes sur la base (QuestieDB 1.1.16) : dans leur plage de numéros, les
+-- quêtes de Forever ont un nom traduit, pas elles. Par numéros plutôt que par
+-- ce test, pour que ce soit pareil dans toutes les langues, anglais compris.
+local OTHER_SEASON = {
+    { 78132, 78134 }, { 78916, 78917 }, { 79090, 79090 }, { 79098, 79098 }, { 79482, 79495 }, { 79637, 79637 },
+    { 79731, 79731 }, { 80241, 80241 }, { 80324, 80325 }, { 81570, 81570 }, { 81730, 81747 }, { 81786, 81789 },
+    { 81817, 81874 }, { 82068, 82068 }, { 82656, 82662 },
+}
+local function IsOtherSeason(questID)
+    for _, range in ipairs(OTHER_SEASON) do
+        if questID <= range[2] then
+            return questID >= range[1] -- plages dans l'ordre
+        end
     end
-    local ok, english = pcall(lib.Quest.GetRaw, questID, "name")
-    return ok and english ~= nil and english == lib.Quest.name(questID)
+    return false
 end
 
 local function IndexQuest(build, questID)
     local lib = build.lib
-    if IsOtherSeason(lib, questID) then
+    if IsOtherSeason(questID) then
         return
     end
     local quest = Reader(lib, questID)

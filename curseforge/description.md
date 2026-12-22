@@ -1,0 +1,59 @@
+## English
+
+**The quests of the game's own map, at every zoom level, and nothing more.** Quest Lantern is a discreet quest addon for World of Warcraft Forever. It uses the game's own icons and stays on the world map: no tracker, no minimap icons, no automation, no chat messages.
+
+### Your current quests, everywhere
+- The game shows your quests on the zone map. Quest Lantern also shows them on the continent and world maps.
+- Icons that would overlap are merged into one, with the number of quests.
+
+### The quests you can pick up
+- On the zone map, a "!" where a quest is waiting for your character: your race, class, level, professions, reputation and finished quests are taken into account.
+- Yellow: useful. Gray: low level. Blue: repeatable. A small swirl marks a dungeon quest.
+- Click a "!" to set the game's map pin on it.
+
+### Dungeon and raid quests
+- A panel next to the map lists the dungeons and raids with their suggested levels and their quest chains.
+- Each line shows the step you are on, or the one to pick up, and tells you what is missing when you cannot take it yet.
+- Click a quest to see where it starts. Tick it to keep it on your maps.
+
+### Options
+The round lantern button on the map, or `/ql`, opens the menu. Ticked means shown: current quests, available quests, low-level quests, cloth donations, PvP quests, quests in undiscovered areas. The same options are in Esc > Options > AddOns.
+
+### QuestieDB
+Available quests and dungeon quests need the **QuestieDB** addon, which holds the quest data. Without it, Quest Lantern still shows your current quests. You do not need Questie itself.
+
+### Good to know
+- The game does not say which wing of a dungeon a quest belongs to. Quest Lantern works it out from the level of the quest's targets, so a quest may sit in the wrong wing.
+- Seasonal event quests and daily quests are not shown.
+- Languages: English and French.
+
+---
+
+## Français
+
+**Les quêtes de la carte du jeu, à tous les niveaux de zoom, et rien de plus.** Quest Lantern est un addon de quêtes discret pour World of Warcraft Forever. Il utilise les icônes du jeu et reste sur la carte du monde : pas de suivi à l'écran, rien sur la mini-carte, pas d'automatisation, pas de messages.
+
+### Vos quêtes en cours, partout
+- Le jeu montre vos quêtes sur la carte de la zone. Quest Lantern les montre aussi sur les cartes des continents et du monde.
+- Les icônes qui se chevaucheraient n'en font qu'une, avec le nombre de quêtes.
+
+### Les quêtes à prendre
+- Sur la carte de la zone, un « ! » là où une quête attend votre personnage : race, classe, niveau, métiers, réputation et quêtes déjà faites sont pris en compte.
+- Jaune : utile. Gris : bas niveau. Bleu : répétable. Un petit tourbillon marque une quête de donjon.
+- Un clic sur un « ! » y pose le repère du jeu.
+
+### Les quêtes de donjon et de raid
+- Un volet à côté de la carte liste les donjons et les raids, avec leurs niveaux conseillés et leurs suites de quêtes.
+- Chaque ligne montre l'étape où vous en êtes, ou celle à prendre, et dit ce qui manque quand elle n'est pas encore possible.
+- Un clic sur une quête montre où elle commence. Une coche la garde sur vos cartes.
+
+### Options
+Le bouton rond à la lanterne sur la carte, ou `/ql`, ouvre le menu. Coché veut dire affiché : quêtes en cours, disponibles, bas niveau, dons d'étoffe, JcJ, en zones non découvertes. Les mêmes options sont dans Échap > Options > AddOns.
+
+### QuestieDB
+Les quêtes à prendre et les quêtes de donjon demandent l'addon **QuestieDB**, qui contient les données des quêtes. Sans lui, Quest Lantern montre quand même vos quêtes en cours. Questie lui-même n'est pas nécessaire.
+
+### Bon à savoir
+- Le jeu ne dit pas à quelle aile d'un donjon appartient une quête. Quest Lantern le déduit du niveau des cibles : une quête peut donc être rangée dans la mauvaise aile.
+- Les quêtes des événements saisonniers et les quêtes journalières ne sont pas montrées.
+- Langues : anglais et français.

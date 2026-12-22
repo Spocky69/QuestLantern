@@ -271,11 +271,6 @@ end
 
 local function Entity(kind)
     return setmetatable({
-        -- Le nom anglais, avant traduction (rawName dans les tests).
-        GetRaw = function(id)
-            local row = World.db[kind][id]
-            return row and row.rawName
-        end,
         Exists = function(id)
             return World.db[kind][id] ~= nil
         end,
