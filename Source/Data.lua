@@ -1266,13 +1266,18 @@ local function ShownByTheGame(uiMapID)
     return shown
 end
 
+-- Hurlevent, Orgrimmar, Forgefer, les Pitons-du-Tonnerre, Darnassus et
+-- Fossoyeuse. Par numéros : Forever ne les marque pas comme villes
+-- (C_Map.IsCityMap y répond non, tables du jeu 1.60.2).
+local CITIES = { [1453] = true, [1454] = true, [1455] = true, [1456] = true, [1457] = true, [1458] = true }
+
 -- Ce point de la carte est-il dévoilé (plus sous le brouillard) ? Les villes
--- n'ont pas de brouillard : toujours.
+-- n'ont pas de brouillard, et le jeu n'y dit rien d'exploré : toujours.
 function Data.IsExplored(uiMapID, x, y)
     if not (C_MapExplorationInfo and C_MapExplorationInfo.GetExploredAreaIDsAtPosition) then
         return true
     end
-    if C_Map.IsCityMap and C_Map.IsCityMap(uiMapID) then
+    if CITIES[uiMapID] then
         return true
     end
     local areas = C_MapExplorationInfo.GetExploredAreaIDsAtPosition(uiMapID, CreateVector2D(x, y))

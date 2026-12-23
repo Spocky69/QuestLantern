@@ -206,6 +206,7 @@ test("seulement là où la carte est dévoilée ; les villes toujours", function
     expectNear(offers[1].x, 0.3, "à l'ouest")
     expectEqual(#Data.OffersOnMap(ELWYNN), 2, "sans l'option : les deux")
     expectEqual(#Data.OffersOnMap(World.STORMWIND, { exploredOnly = true }), 1, "ville jamais sous le brouillard")
+    expectEqual(#Data.OffersOnMap(World.EK, { exploredOnly = true, everywhere = true }), 2, "ni sur le continent")
 end)
 
 test("toutes les cartes : zone, continent et monde, avec la carte de zone de chaque donneur", function()

@@ -1,5 +1,9 @@
 # Quest Lantern
 
+## 1.1.1
+
+- With "Quests in undiscovered areas" unticked, the quests of the six capital cities no longer disappear from the map.
+
 ## 1.1.0
 
 - Option "Available quests on all maps": the "!" on the continent and world maps too. Off by default.

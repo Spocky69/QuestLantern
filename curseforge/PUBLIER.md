@@ -1,4 +1,4 @@
-# Quest Lantern 1.1.0 : publier sur CurseForge
+# Quest Lantern 1.1.1 : publier sur CurseForge
 
 Fait par `python -I Outils/guide.py`, ne pas modifier à la main. [PUBLIER.html](PUBLIER.html) a le même contenu, avec un bouton « Copier » par champ.
 
@@ -144,10 +144,10 @@ https://github.com/Spocky69/QuestLantern/issues
 
 Colle ce chemin dans la fenêtre de choix de fichier.
 
-[Ouvrir le zip](../Publication/QuestLantern-1.1.0.zip)
+[Ouvrir le zip](../Publication/QuestLantern-1.1.1.zip)
 
 ````text
-E:\Wow\QuestLantern\Publication\QuestLantern-1.1.0.zip
+E:\Wow\QuestLantern\Publication\QuestLantern-1.1.1.zip
 ````
 
 ### Display name
@@ -155,7 +155,7 @@ E:\Wow\QuestLantern\Publication\QuestLantern-1.1.0.zip
 Nom affiché du fichier.
 
 ````text
-Quest Lantern 1.1.0
+Quest Lantern 1.1.1
 ````
 
 ### Release type
@@ -171,12 +171,9 @@ World of Warcraft Forever, 1.60.1.
 Réglé sur Markdown.
 
 ````text
-## 1.1.0
+## 1.1.1
 
-- Option "Available quests on all maps": the "!" on the continent and world maps too. Off by default.
-- Option "High-level quests": the quests you only lack the level for, with a red "!" and the level they require. Off by default.
-- On the continent and world maps, clicking a "!" now opens the zone map, as for your current quests.
-- "An Unfortunate End" (Duskwood) shows its "!" again.
+- With "Quests in undiscovered areas" unticked, the quests of the six capital cities no longer disappear from the map.
 ````
 
 ### Relations

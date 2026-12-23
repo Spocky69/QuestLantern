@@ -97,8 +97,9 @@ function C_Map.GetFallbackWorldMapID()
     return 947
 end
 
-function C_Map.IsCityMap(mapID)
-    return mapID == 1453
+-- Comme sur Forever : aucune carte n'est marquée comme ville.
+function C_Map.IsCityMap()
+    return false
 end
 
 -- Brouillard : World.explored[carte] = fonction (x, y) → dévoilé ?
