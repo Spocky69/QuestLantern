@@ -234,7 +234,7 @@ function Points.Signature(mapID, groups)
         local quests = {}
         for i, point in ipairs(group.quests) do
             quests[i] = point.questID .. (point.complete and "c" or "") .. (point.superTracked and "s" or "")
-                .. (point.trivial and "t" or "")
+                .. (point.trivial and "t" or "") .. (point.high and "h" or "")
         end
         parts[#parts + 1] = format("%.4f,%.4f:%s", group.x, group.y, concat(quests, "+"))
     end

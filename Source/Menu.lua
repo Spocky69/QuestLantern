@@ -88,6 +88,15 @@ function ns.MenuGenerator(_, root)
         or T("Installe l'addon QuestieDB pour les voir.", "Install the QuestieDB addon to see them.")))
     available:SetEnabled(hasData)
 
+    local zoneOptions = hasData and ns.db.available
+    local everywhere = root:CreateCheckbox(T("Quêtes disponibles sur toutes les cartes", "Available quests on all maps"), function()
+        return zoneOptions and ns.db.everywhere
+    end, Toggle("everywhere"))
+    everywhere:SetTooltip(Tooltip(T(
+        "Aussi sur les cartes des continents et du monde.",
+        "On the continent and world maps too.")))
+    everywhere:SetEnabled(zoneOptions)
+
     -- Partout, coché = montré. exploredOnly, hideCloth et hidePvP disent
     -- l'inverse : leur case est cochée quand le réglage est coupé.
     local low = root:CreateCheckbox(T("Quêtes bas niveau", "Low-level quests"), function()
@@ -97,6 +106,14 @@ function ns.MenuGenerator(_, root)
         "Les quêtes grises, trop basses pour rapporter de l'expérience.",
         "Gray quests, too low to give experience.")))
     low:SetEnabled(hasData)
+
+    local high = root:CreateCheckbox(T("Quêtes haut niveau", "High-level quests"), function()
+        return hasData and ns.db.high
+    end, Toggle("high"))
+    high:SetTooltip(Tooltip(T(
+        "Les quêtes que tu pourras prendre quand tu auras le niveau requis, avec un « ! » rouge.",
+        "Quests you can pick up once you reach the required level, with a red \"!\".")))
+    high:SetEnabled(hasData)
 
     local cloth = root:CreateCheckbox(T("Quêtes de dons d'étoffe", "Cloth donation quests"), function()
         return hasData and not ns.db.hideCloth
@@ -114,7 +131,6 @@ function ns.MenuGenerator(_, root)
         "Battleground and arena quests.")))
     pvp:SetEnabled(hasData)
 
-    local zoneOptions = hasData and ns.db.available
     local fog = root:CreateCheckbox(T("Quêtes en zones non découvertes", "Quests in undiscovered areas"), function()
         return zoneOptions and not ns.db.exploredOnly
     end, Toggle("exploredOnly"))

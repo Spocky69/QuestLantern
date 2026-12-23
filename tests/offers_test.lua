@@ -131,6 +131,92 @@ test("seulement sur la carte de zone, et selon l'option", function()
     expectEqual(#UI.pins(map, OFFER_PIN), 0, "option coupée")
 end)
 
+test("toutes les cartes : les « ! » aussi sur le continent ; un clic ouvre la carte de la zone", function()
+    local ns, map = Start(Wolves)
+    map:SetMapID(World.EK)
+    ns.SetOption("everywhere", true)
+    local pins = UI.pins(map, OFFER_PIN)
+    expectEqual(#pins, 1, "continent")
+    expectNear(pins[1].x, 0.4 + 0.42 * 0.1, "Elwynn sur le continent")
+    pins[1]:OnMouseEnter()
+    expectEqual(GameTooltip.lines[#GameTooltip.lines], "Clic : carte de la zone")
+    pins[1]:OnMouseClickAction("LeftButton")
+    expectEqual(map.mapID, ELWYNN, "carte de la zone")
+    expectEqual(World.userWaypoint, nil, "pas de point de destination")
+    map:SetMapID(World.WORLD)
+    expectEqual(#UI.pins(map, OFFER_PIN), 1, "monde")
+    ns.SetOption("available", false)
+    expectEqual(#UI.pins(map, OFFER_PIN), 0, "sans les quêtes disponibles, rien")
+end)
+
+test("beaucoup de quêtes au même endroit : sur le continent, l'infobulle s'arrête à dix", function()
+    local ns, map = Start(function()
+        Npc(1, { name = "Maréchal Dughan", spawns = { [AREA_ELWYNN] = { { 42, 66 } } } })
+        for questID = 100, 112 do
+            Quest(questID, { name = "Quête " .. questID, questLevel = 8, startedBy = { { 1 } } })
+        end
+    end)
+    local pin = Offers(map)[1]
+    expectEqual(pin.Count.text, "13")
+    pin:OnMouseEnter()
+    expectEqual(#GameTooltip.lines, 15, "carte de zone : le donneur, les treize quêtes, le clic")
+    ns.SetOption("everywhere", true)
+    map:SetMapID(World.EK)
+    UI.pins(map, OFFER_PIN)[1]:OnMouseEnter()
+    local lines = GameTooltip.lines
+    expectEqual(#lines, 14, "le donneur, dix quêtes, une ligne vide, le reste, le clic")
+    expectEqual(lines[11], "[QuestNormal] [8] Quête 109")
+    expectEqual(lines[13], "et 3 de plus")
+end)
+
+test("haut niveau : « ! » rouge, l'infobulle dit le niveau requis", function()
+    local ns, map = Start(function()
+        Npc(1, { name = "Maréchal Dughan", spawns = { [AREA_ELWYNN] = { { 42, 66 } } } })
+        Quest(100, { name = "Les ogres", questLevel = 14, requiredLevel = 12, startedBy = { { 1 } } })
+    end)
+    expectEqual(#Offers(map), 0, "cachées par défaut")
+    ns.SetOption("high", true)
+    local pin = UI.pins(map, OFFER_PIN)[1]
+    expectNear(pin.Icon.vertexColor[2], 70 / 255, "rouge")
+    expectEqual(pin.Icon.desaturated, false)
+    pin:OnMouseEnter()
+    expectEqual(GameTooltip.lines[2], "[QuestNormal] [14] Les ogres (niveau 12 requis)")
+    World.player.level = 12
+    UI.fire("PLAYER_LEVEL_UP", 12)
+    UI.runTimers()
+    pin = UI.pins(map, OFFER_PIN)[1]
+    expectEqual(pin.Icon.vertexColor[2], 1, "niveau atteint : jaune")
+    pin:OnMouseEnter()
+    expectEqual(GameTooltip.lines[2], "[QuestNormal] [14] Les ogres")
+end)
+
+test("zoom : les icônes sont regroupées sans chercher les quêtes à nouveau", function()
+    local ns, map = Start(function()
+        Npc(1, { spawns = { [AREA_ELWYNN] = { { 50, 50 } } } })
+        Npc(2, { spawns = { [AREA_ELWYNN] = { { 51, 50 } } } })
+        Quest(100, { questLevel = 8, startedBy = { { 1 } } })
+        Quest(101, { questLevel = 8, startedBy = { { 2 } } })
+    end)
+    expectEqual(#Offers(map), 1, "réunies")
+    local searches, Search = 0, ns.Data.OffersOnMap
+    ns.Data.OffersOnMap = function(...)
+        searches = searches + 1
+        return Search(...)
+    end
+    map.scale = 10
+    map.providers[2]:OnCanvasScaleChanged()
+    UI.runTimers()
+    expectEqual(#UI.pins(map, OFFER_PIN), 2, "séparées par le zoom")
+    expectEqual(searches, 0, "rien recalculé")
+    -- Une quête prise pendant le zoom : là, il faut chercher.
+    World.player.log = { 100 }
+    map.providers[2]:OnCanvasScaleChanged()
+    UI.fire("QUEST_ACCEPTED", 100)
+    UI.runTimers()
+    expectEqual(#UI.pins(map, OFFER_PIN), 1)
+    expectEqual(searches, 1)
+end)
+
 test("donjon coché : son donneur sur le continent, l'infobulle nomme le donjon", function()
     local ns, map = Start(function()
         Npc(10, { name = "Gryan", spawns = { [World.AREA_WESTFALL] = { { 50, 50 } } } })

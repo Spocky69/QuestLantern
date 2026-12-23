@@ -39,9 +39,14 @@ function ns.RegisterSettings()
     Option("available", T("Quêtes disponibles", "Available quests"),
         T("Les quêtes que tu peux prendre, sur la carte de la zone. Demande l'addon QuestieDB.",
             "Quests you can pick up, on the zone map. Needs the QuestieDB addon."))
+    Option("everywhere", T("Quêtes disponibles sur toutes les cartes", "Available quests on all maps"),
+        T("Aussi sur les cartes des continents et du monde.", "On the continent and world maps too."))
     Option("trivial", T("Quêtes bas niveau", "Low-level quests"),
         T("Les quêtes grises, trop basses pour rapporter de l'expérience.",
         "Gray quests, too low to give experience."))
+    Option("high", T("Quêtes haut niveau", "High-level quests"),
+        T("Les quêtes que tu pourras prendre quand tu auras le niveau requis, avec un « ! » rouge.",
+            "Quests you can pick up once you reach the required level, with a red \"!\"."))
     Option("hideCloth", T("Quêtes de dons d'étoffe", "Cloth donation quests"),
         T("Les quêtes qui demandent de l'étoffe (laine, soie, tisse-mage…) contre de la réputation.",
             "Quests asking for cloth (wool, silk, mageweave…) for reputation."), true)

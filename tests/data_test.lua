@@ -208,6 +208,58 @@ test("seulement là où la carte est dévoilée ; les villes toujours", function
     expectEqual(#Data.OffersOnMap(World.STORMWIND, { exploredOnly = true }), 1, "ville jamais sous le brouillard")
 end)
 
+test("toutes les cartes : zone, continent et monde, avec la carte de zone de chaque donneur", function()
+    local Data = Start()
+    Npc(1, { spawns = { [AREA_ELWYNN] = { { 50, 50 }, { 120, 30 } } } })
+    Npc(2, { spawns = { [World.AREA_DUROTAR] = { { 50, 50 } } } })
+    Npc(3, { spawns = { [World.AREA_FARM] = { { 50, 50 } } } }) -- lieu-dit sans carte
+    Quest(100, { startedBy = { { 1 } }, questLevel = 8 })
+    Quest(101, { startedBy = { { 2 } }, questLevel = 9 })
+    Quest(102, { startedBy = { { 3 } }, questLevel = 9 })
+    World.questLines[ELWYNN] = { { questID = 100 } }
+    Index(Data)
+    local all = { everywhere = true }
+    expectEqual(Ids(Data.OffersOnMap(World.EK, all)), "100", "Elwynn seule ; le jeu ne la montre que sur la zone")
+    local offer = Data.OffersOnMap(World.EK, all)[1]
+    expectNear(offer.x, 0.45, "x continent")
+    expectNear(offer.y, 0.75, "y continent")
+    expectEqual(offer.zoneID, ELWYNN, "sa zone")
+    expectEqual(Ids(Data.OffersOnMap(World.KALIMDOR, all)), "101")
+    expectEqual(Ids(Data.OffersOnMap(World.WORLD, all)), "100,101", "le monde a les deux")
+    expectNear(Data.OffersOnMap(World.WORLD, all)[1].x, 0.55 + 0.45 * 0.4, "x monde")
+    expectEqual(Ids(Data.OffersOnMap(DUROTAR, all)), "101", "la carte de zone ne change pas")
+end)
+
+test("toutes les cartes : le brouillard se lit sur la carte de zone du donneur", function()
+    local Data = Start()
+    Npc(1, { spawns = { [AREA_ELWYNN] = { { 30, 50 }, { 70, 50 } } } })
+    Quest(100, { startedBy = { { 1 } } })
+    Index(Data)
+    World.explored[ELWYNN] = function(x)
+        return x < 0.5
+    end
+    local offers = Data.OffersOnMap(World.EK, { everywhere = true, exploredOnly = true })
+    expectEqual(#offers, 1)
+    expectNear(offers[1].x, 0.43, "à l'ouest d'Elwynn")
+end)
+
+test("haut niveau : cachées, sauf demande ; après celles à prendre, avant les grises", function()
+    local Data = Start()
+    Npc(1, { spawns = { [AREA_ELWYNN] = { { 50, 50 } } } })
+    Quest(100, { startedBy = { { 1 } }, questLevel = 2 })
+    Quest(101, { startedBy = { { 1 } }, questLevel = 9 })
+    Quest(102, { startedBy = { { 1 } }, questLevel = 14, requiredLevel = 12 })
+    Quest(103, { startedBy = { { 1 } }, questLevel = 14, requiredLevel = 12, preQuestSingle = { 999 } })
+    Index(Data)
+    expectEqual(Ids(Data.OffersOnMap(ELWYNN)), "101")
+    local offers = Data.OffersOnMap(ELWYNN, { high = true, trivial = true })
+    expectEqual(Ids(offers), "101,102,100", "pas la 103 : il manque aussi une quête")
+    expectEqual(offers[2].high, 12, "le niveau requis")
+    expectEqual(offers[1].high, nil)
+    World.player.level = 12
+    expectEqual(Data.OffersOnMap(ELWYNN, { high = true })[2].high, nil, "niveau atteint : à prendre")
+end)
+
 -- ---------------------------------------------------------------------------
 -- Donjons
 
@@ -234,6 +286,8 @@ test("donjons : les cartes de donjon du jeu, étages réunis, avec les niveaux d
     expectEqual(Data.CountAvailable(dungeons[1]), 2)
     World.player.completed[200] = true
     expectEqual(Data.CountAvailable(dungeons[1]), 1, "une faite")
+    World.db.quests[201].requiredLevel = 15
+    expectEqual(Data.CountAvailable(dungeons[1], { high = true }), 0, "haut niveau : montrée, mais pas à prendre")
 end)
 
 test("donjon coché : ses donneurs sur la zone, le continent et le monde", function()
@@ -253,6 +307,10 @@ test("donjon coché : ses donneurs sur la zone, le continent et le monde", funct
     expectNear(world[1].y, 0.1 + 0.83 * 0.8, "y monde")
     expectEqual(#Data.DungeonOffers(ELWYNN, checked), 0, "pas dans une autre zone")
     expectEqual(#Data.DungeonOffers(World.EK, {}), 0, "rien de coché")
+    expectEqual(continent[1].zoneID, WESTFALL, "la zone du donneur")
+    World.db.quests[200].requiredLevel = 15
+    expectEqual(#Data.DungeonOffers(World.EK, checked), 0, "pas encore le niveau")
+    expectEqual(Data.DungeonOffers(World.EK, checked, { high = true })[1].high, 15, "haut niveau, avec l'option")
 end)
 
 test("quêtes de zone et de donjon réunies sans doublon", function()

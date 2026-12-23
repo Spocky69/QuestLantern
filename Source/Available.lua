@@ -76,8 +76,10 @@ local CONDITIONS = {
     "preQuestSingle", "preQuestGroup", "parentQuest", "availableStartingWith",
     "requiredSkill", "requiredMinRep", "requiredMaxRep", "requiredSpell",
 }
--- Vraies quêtes ouvertes à tous malgré tout : La Corne de Xelthos (voleur).
-local REALLY_OPEN = { [78261] = true }
+-- Vraies quêtes ouvertes à tous malgré tout : La Corne de Xelthos (voleur),
+-- et Une triste fin (corps d'un garde des Veilleurs, au Bois de la Pénombre),
+-- dite de niveau 60 mais faite en jeu au niveau 34.
+local REALLY_OPEN = { [78261] = true, [98372] = true }
 
 function Available.LacksCondition(quest, questID)
     local minLevel, level = quest("requiredLevel"), quest("questLevel")
@@ -121,7 +123,8 @@ end
 --   "prequest" (une quête à faire avant), "parent", "chain", "exclusive",
 --   "breadcrumb", "disabled", "until", "starting", "skill" ({ métier, rang }),
 --   "reputation" ({ faction, valeur }), "spell".
-function Available.Check(questID, quest, player)
+-- anyLevel : sans regarder le niveau requis (quêtes haut niveau).
+function Available.Check(questID, quest, player, anyLevel)
     local completed, active = player.completed, player.active
     if active[questID] then
         return false, "active"
@@ -131,7 +134,7 @@ function Available.Check(questID, quest, player)
     end
 
     local minLevel, maxLevel = quest("requiredLevel"), quest("requiredMaxLevel")
-    if minLevel and minLevel > player.level then
+    if minLevel and minLevel > player.level and not anyLevel then
         return false, "level", minLevel
     end
     if maxLevel and maxLevel > 0 and player.level > maxLevel then
@@ -216,8 +219,13 @@ function Available.Check(questID, quest, player)
     return true
 end
 
-function Available.IsAvailable(questID, quest, player)
-    return (Available.Check(questID, quest, player)) == true
+function Available.IsAvailable(questID, quest, player, anyLevel)
+    return (Available.Check(questID, quest, player, anyLevel)) == true
+end
+
+-- Quête haut niveau : le personnage n'a pas encore le niveau requis.
+function Available.IsTooHigh(quest, player)
+    return (quest("requiredLevel") or 0) > player.level
 end
 
 -- Quête grise : trop basse pour rapporter de l'expérience, comme dans le

@@ -1,5 +1,12 @@
 # Quest Lantern
 
+## 1.1.0
+
+- Option "Available quests on all maps": the "!" on the continent and world maps too. Off by default.
+- Option "High-level quests": the quests you only lack the level for, with a red "!" and the level they require. Off by default.
+- On the continent and world maps, clicking a "!" now opens the zone map, as for your current quests.
+- "An Unfortunate End" (Duskwood) shows its "!" again.
+
 ## 1.0.1
 
 - Quests that look available but need something the quest data does not know (heirloom rewards, sealed crates, library books...) no longer show a "!".

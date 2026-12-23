@@ -1,4 +1,4 @@
-# Quest Lantern 1.0.1 : publier sur CurseForge
+# Quest Lantern 1.1.0 : publier sur CurseForge
 
 Fait par `python -I Outils/guide.py`, ne pas modifier à la main. [PUBLIER.html](PUBLIER.html) a le même contenu, avec un bouton « Copier » par champ.
 
@@ -41,8 +41,9 @@ Your quests on every map, the quests you can pick up, and dungeon quests, with t
 
 ### The quests you can pick up
 - On the zone map, a "!" where a quest is waiting for your character: your race, class, level, professions, reputation and finished quests are taken into account.
-- Yellow: useful. Gray: low level. Blue: repeatable. A small swirl marks a dungeon quest.
+- Yellow: useful. Gray: low level. Red: level too high for now. Blue: repeatable. A small swirl marks a dungeon quest.
 - Click a "!" to set the game's map pin on it.
+- Optional: show them on the continent and world maps too. There, a click opens the zone map.
 
 ### Dungeon and raid quests
 - A panel next to the map lists the dungeons and raids with their suggested levels and their quest chains.
@@ -50,7 +51,7 @@ Your quests on every map, the quests you can pick up, and dungeon quests, with t
 - Click a quest to see where it starts. Tick it to keep it on your maps.
 
 ### Options
-The round lantern button on the map, or `/ql`, opens the menu. Ticked means shown: current quests, available quests, low-level quests, cloth donations, PvP quests, quests in undiscovered areas. The same options are in Esc > Options > AddOns.
+The round lantern button on the map, or `/ql`, opens the menu. Ticked means shown: current quests, available quests, available quests on all maps, low-level quests, high-level quests, cloth donations, PvP quests, quests in undiscovered areas. The same options are in Esc > Options > AddOns.
 
 ### QuestieDB
 Available quests and dungeon quests need the **QuestieDB** addon, which holds the quest data. Without it, Quest Lantern still shows your current quests. You do not need Questie itself.
@@ -72,8 +73,9 @@ Available quests and dungeon quests need the **QuestieDB** addon, which holds th
 
 ### Les quêtes à prendre
 - Sur la carte de la zone, un « ! » là où une quête attend votre personnage : race, classe, niveau, métiers, réputation et quêtes déjà faites sont pris en compte.
-- Jaune : utile. Gris : bas niveau. Bleu : répétable. Un petit tourbillon marque une quête de donjon.
+- Jaune : utile. Gris : bas niveau. Rouge : niveau trop haut pour l'instant. Bleu : répétable. Un petit tourbillon marque une quête de donjon.
 - Un clic sur un « ! » y pose le repère du jeu.
+- En option : les montrer aussi sur les cartes des continents et du monde. Un clic y ouvre la carte de la zone.
 
 ### Les quêtes de donjon et de raid
 - Un volet à côté de la carte liste les donjons et les raids, avec leurs niveaux conseillés et leurs suites de quêtes.
@@ -81,7 +83,7 @@ Available quests and dungeon quests need the **QuestieDB** addon, which holds th
 - Un clic sur une quête montre où elle commence. Une coche la garde sur vos cartes.
 
 ### Options
-Le bouton rond à la lanterne sur la carte, ou `/ql`, ouvre le menu. Coché veut dire affiché : quêtes en cours, disponibles, bas niveau, dons d'étoffe, JcJ, en zones non découvertes. Les mêmes options sont dans Échap > Options > AddOns.
+Le bouton rond à la lanterne sur la carte, ou `/ql`, ouvre le menu. Coché veut dire affiché : quêtes en cours, disponibles, disponibles sur toutes les cartes, bas niveau, haut niveau, dons d'étoffe, JcJ, en zones non découvertes. Les mêmes options sont dans Échap > Options > AddOns.
 
 ### QuestieDB
 Les quêtes à prendre et les quêtes de donjon demandent l'addon **QuestieDB**, qui contient les données des quêtes. Sans lui, Quest Lantern montre quand même vos quêtes en cours. Questie lui-même n'est pas nécessaire.
@@ -142,10 +144,10 @@ https://github.com/Spocky69/QuestLantern/issues
 
 Colle ce chemin dans la fenêtre de choix de fichier.
 
-[Ouvrir le zip](../Publication/QuestLantern-1.0.1.zip)
+[Ouvrir le zip](../Publication/QuestLantern-1.1.0.zip)
 
 ````text
-E:\Wow\QuestLantern\Publication\QuestLantern-1.0.1.zip
+E:\Wow\QuestLantern\Publication\QuestLantern-1.1.0.zip
 ````
 
 ### Display name
@@ -153,7 +155,7 @@ E:\Wow\QuestLantern\Publication\QuestLantern-1.0.1.zip
 Nom affiché du fichier.
 
 ````text
-Quest Lantern 1.0.1
+Quest Lantern 1.1.0
 ````
 
 ### Release type
@@ -169,10 +171,12 @@ World of Warcraft Forever, 1.60.1.
 Réglé sur Markdown.
 
 ````text
-## 1.0.1
+## 1.1.0
 
-- Quests that look available but need something the quest data does not know (heirloom rewards, sealed crates, library books...) no longer show a "!".
-- Dungeon panel: a quest that exists in several copies, of which you can only do one, now shows once ("The Sparklematic 5200!" in Gnomeregan).
+- Option "Available quests on all maps": the "!" on the continent and world maps too. Off by default.
+- Option "High-level quests": the quests you only lack the level for, with a red "!" and the level they require. Off by default.
+- On the continent and world maps, clicking a "!" now opens the zone map, as for your current quests.
+- "An Unfortunate End" (Duskwood) shows its "!" again.
 ````
 
 ### Relations

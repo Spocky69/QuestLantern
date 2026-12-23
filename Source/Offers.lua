@@ -1,17 +1,20 @@
--- Offers.lua : les quêtes disponibles sur la carte d'une zone, avec le « ! »
--- du jeu (QuestOfferDataProvider de Blizzard) :
+-- Offers.lua : les quêtes disponibles sur la carte d'une zone, et en option
+-- sur celles des continents et du monde, avec le « ! » du jeu
+-- (QuestOfferDataProvider de Blizzard) :
 --   quête          QuestNormal
 --   répétable      UI-QuestPoiRecurring-QuestBang
 --   quête grise    la même icône, en gris (demande du 22/12)
+--   haut niveau    la même icône, en rouge, comme dans le volet des donjons
 --   quête de donjon  le même « ! », à la même taille, avec en haut à droite
 --                  le petit tourbillon de l'entrée du donjon (Dungeon, ou
 --                  Raid), toujours en couleur
 -- Les quêtes viennent de QuestieDB (Data.lua) : celles de la zone sur sa
 -- carte, et celles des donjons cochés sur toutes les cartes (zone, continent,
 -- monde). Des icônes qui se chevaucheraient n'en font qu'une, avec le nombre
--- de quêtes ; l'infobulle les range par donneur et nomme le donjon. Un clic
--- pose le point de destination du jeu sur le donneur ; un second clic au même
--- endroit l'enlève.
+-- de quêtes ; l'infobulle les range par donneur et nomme le donjon. Sur la
+-- carte de zone, un clic pose le point de destination du jeu sur le donneur ;
+-- un second clic au même endroit l'enlève. Sur un continent ou le monde, un
+-- clic ouvre la carte de la zone, comme pour les quêtes en cours.
 local _, ns = ...
 
 local Data, T = ns.Data, ns.T
@@ -24,6 +27,11 @@ local ATLAS_OFFER = "QuestNormal"
 local ATLAS_REPEATABLE = "UI-QuestPoiRecurring-QuestBang"
 local ATLAS_DUNGEON = "Dungeon" -- entrée de donjon sur la carte du jeu
 local TRIVIAL_ALPHA = 0.8
+local HIGH_TINT = { 255, 70, 50 } -- « ! » rouge : pas encore le niveau
+ns.HIGH_TINT = HIGH_TINT
+-- Sur un continent ou le monde, un « ! » peut réunir toute une zone :
+-- l'infobulle en montre dix et dit combien il en reste ; un clic ouvre la zone.
+local TOOLTIP_QUESTS = 10
 
 local function OfferAtlas(offer)
     return offer.repeatable and ATLAS_REPEATABLE or ATLAS_OFFER
@@ -80,6 +88,8 @@ function QuestLanternOfferPinMixin:SetGroup(group, index)
     self.Swirl:SetShown(dungeon ~= nil)
     self.Icon:SetAlpha(alpha)
     self.Icon:SetDesaturated(first.trivial == true)
+    local tint = first.high and HIGH_TINT or { 255, 255, 255 }
+    self.Icon:SetVertexColor(tint[1] / 255, tint[2] / 255, tint[3] / 255)
     self.Count:SetText(#self.offers)
     self.Count:SetShown(#self.offers > 1)
 end
@@ -96,8 +106,18 @@ local function QuestLine(offer)
         color = GetQuestDifficultyColor(offer.level)
     end
     color = color or NORMAL_FONT_COLOR
+    if offer.high then
+        name = name .. format(T(" (niveau %d requis)", " (requires level %d)"), offer.high)
+    end
     local shade = offer.trivial and 140 or 255 -- bas niveau : icône assombrie
-    return CreateAtlasMarkup(OfferAtlas(offer), 14, 14, 0, 0, shade, shade, shade) .. " " .. name, color.r, color.g, color.b
+    local tint = offer.high and HIGH_TINT or { shade, shade, shade }
+    return CreateAtlasMarkup(OfferAtlas(offer), 14, 14, 0, 0, tint[1], tint[2], tint[3]) .. " " .. name, color.r, color.g, color.b
+end
+
+-- La carte de zone qu'ouvre un clic sur ce repère ; nil sur cette carte même.
+local function ZoneToOpen(pin)
+    local zoneID = pin.offers and pin.offers[1].zoneID
+    return zoneID ~= pin:GetMap():GetMapID() and zoneID or nil
 end
 
 -- Le nom du donneur en blanc, puis ses quêtes, couleur de difficulté.
@@ -108,7 +128,13 @@ function QuestLanternOfferPinMixin:OnMouseEnter()
     end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT", 5, 2)
     local giver
+    local opensZone = ZoneToOpen(self) ~= nil
     for i, offer in ipairs(offers) do
+        if opensZone and i > TOOLTIP_QUESTS then
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine(format(T("et %d de plus", "and %d more"), #offers - TOOLTIP_QUESTS), 1, 1, 1)
+            break
+        end
         local key = offer.kind .. ":" .. offer.starterID
         if key ~= giver then
             giver = key
@@ -126,7 +152,8 @@ function QuestLanternOfferPinMixin:OnMouseEnter()
             GameTooltip:AddLine("      " .. CreateAtlasMarkup(offer.dungeonAtlas or ATLAS_DUNGEON, 14, 14) .. " " .. offer.dungeon .. where, 0.7, 0.7, 0.7)
         end
     end
-    GameTooltip:AddLine(T("Clic : point de destination", "Click: map pin"), 0.5, 0.5, 0.5)
+    GameTooltip:AddLine(opensZone and T("Clic : carte de la zone", "Click: zone map")
+        or T("Clic : point de destination", "Click: map pin"), 0.5, 0.5, 0.5)
     GameTooltip:Show()
 end
 
@@ -134,11 +161,17 @@ function QuestLanternOfferPinMixin:OnMouseLeave()
     GameTooltip:Hide()
 end
 
--- Clic gauche : le point de destination du jeu sur le donneur, suivi par la
--- flèche du jeu ; au même endroit, un second clic l'enlève. Le clic droit
--- passe à la carte, qui dézoome.
+-- Clic gauche sur un continent ou le monde : la carte de la zone. Sur la carte
+-- de zone : le point de destination du jeu sur le donneur, suivi par la flèche
+-- du jeu ; au même endroit, un second clic l'enlève. Le clic droit passe à la
+-- carte, qui dézoome.
 function QuestLanternOfferPinMixin:OnMouseClickAction(button)
     if button ~= "LeftButton" or not self.group then
+        return
+    end
+    local zoneID = ZoneToOpen(self)
+    if zoneID then
+        self:GetMap():SetMapID(zoneID)
         return
     end
     local mapID = self:GetMap():GetMapID()
@@ -176,17 +209,22 @@ end
 -- Les options qui filtrent les quêtes à prendre.
 function ns.OfferOptions()
     local db = ns.db
-    return { trivial = db.trivial, exploredOnly = db.exploredOnly, hideCloth = db.hideCloth, hidePvP = db.hidePvP }
+    return {
+        trivial = db.trivial, high = db.high, everywhere = db.everywhere,
+        exploredOnly = db.exploredOnly, hideCloth = db.hideCloth, hidePvP = db.hidePvP,
+    }
 end
 
 function OfferProvider:RefreshAllData(fromOnShow)
     local map = self:GetMap()
     local mapID = map and map:GetMapID()
     local db = ns.db
+    self.placed = nil
     local isZone = Data.IsOfferMap(mapID)
-    local wantZone = db and db.available and isZone
-    local wantDungeons = db and ns.AnySelected() and (isZone or ns.Points.IsHandledMap(mapID))
-    if not (wantZone or wantDungeons) or not Data.Lib() then
+    local isAbove = ns.Points.IsHandledMap(mapID) -- continent ou monde
+    local wantOffers = db and db.available and (isZone or (isAbove and db.everywhere))
+    local wantDungeons = db and ns.AnySelected() and (isZone or isAbove)
+    if not (wantOffers or wantDungeons) or not Data.Lib() then
         return self:Clear()
     end
     if not Data.index then
@@ -198,11 +236,24 @@ function OfferProvider:RefreshAllData(fromOnShow)
         return
     end
     local options = ns.OfferOptions()
-    local offers = wantZone and Data.OffersOnMap(mapID, options) or {}
+    local offers = wantOffers and Data.OffersOnMap(mapID, options) or {}
     if wantDungeons then
         Data.MergeOffers(offers, Data.DungeonOffers(mapID, ns.char.quests, options))
     end
-    self:Show(mapID, Data.WithoutRepeats(offers), OFFER_SIZE, fromOnShow)
+    offers = Data.WithoutRepeats(offers)
+    self.placed = { mapID = mapID, offers = offers }
+    self:Show(mapID, offers, OFFER_SIZE, fromOnShow)
+end
+
+-- Le zoom ne change que le regroupement : les quêtes déjà trouvées resservent.
+-- Les chercher à nouveau sur tout un continent se verrait.
+function OfferProvider:Regroup()
+    local placed = self.placed
+    if placed and placed.mapID == self:GetMap():GetMapID() then
+        self:Show(placed.mapID, placed.offers, OFFER_SIZE)
+    else
+        self:RefreshAllData()
+    end
 end
 
 -- Ce qui change les quêtes qu'on peut prendre.

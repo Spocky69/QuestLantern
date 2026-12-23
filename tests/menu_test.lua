@@ -50,7 +50,9 @@ test("menu sans QuestieDB : ce qui en dépend est grisé, avec la raison", funct
         "title:Quest Lantern",
         "checkbox:Quêtes en cours",
         "checkbox:Quêtes disponibles (demande QuestieDB)",
+        "checkbox:Quêtes disponibles sur toutes les cartes",
         "checkbox:Quêtes bas niveau",
+        "checkbox:Quêtes haut niveau",
         "checkbox:Quêtes de dons d'étoffe",
         "checkbox:Quêtes JcJ",
         "checkbox:Quêtes en zones non découvertes",
@@ -62,11 +64,9 @@ test("menu sans QuestieDB : ce qui en dépend est grisé, avec la raison", funct
     expectEqual(entries[3].enabled, false)
     expectEqual(entries[3].isSelected(), false, "pas cochée sans QuestieDB")
     expectEqual(Tooltip(entries[3])[2], "Installe l'addon QuestieDB pour les voir.")
-    expectEqual(entries[4].enabled, false, "bas niveau")
-    expectEqual(entries[5].enabled, false, "étoffe")
-    expectEqual(entries[6].enabled, false, "JcJ")
-    expectEqual(entries[7].enabled, false, "non découvertes")
-    expectEqual(entries[8].enabled, false, "donjons")
+    for i = 4, 10 do
+        expectEqual(entries[i].enabled, false, entries[i].text)
+    end
 end)
 
 test("menu avec QuestieDB : tout est actif ; coché = montré, bas niveau décochées par défaut", function()
@@ -75,6 +75,8 @@ test("menu avec QuestieDB : tout est actif ; coché = montré, bas niveau décoc
     expectEqual(UI.entry(entries, "Quêtes disponibles").text, "Quêtes disponibles")
     expectEqual(UI.entry(entries, "Quêtes disponibles").isSelected(), true)
     expectEqual(UI.entry(entries, "Quêtes bas niveau").isSelected(), false)
+    expectEqual(UI.entry(entries, "Quêtes haut niveau").isSelected(), false)
+    expectEqual(UI.entry(entries, "Quêtes disponibles sur toutes").isSelected(), false)
     expectEqual(UI.entry(entries, "Quêtes en zones").enabled, true)
     expectEqual(UI.entry(entries, "Quêtes en zones").isSelected(), true)
     expectEqual(UI.entry(entries, "Quêtes de dons").isSelected(), true)
@@ -99,11 +101,22 @@ test("menu : « Quêtes en cours » retire et remet les repères", function()
     expectEqual(#UI.pins(map), 1, "repères revenus")
 end)
 
-test("menu : sans les quêtes disponibles, « non découvertes » est grisée", function()
+test("menu : « toutes les cartes » et « haut niveau » se cochent", function()
+    WithDeadmines()
+    UI.entry(Menu(), "Quêtes disponibles sur toutes").setSelected()
+    UI.entry(Menu(), "Quêtes haut niveau").setSelected()
+    expectEqual(QuestLanternDB.everywhere, true)
+    expectEqual(QuestLanternDB.high, true)
+    expectEqual(UI.entry(Menu(), "Quêtes disponibles sur toutes").isSelected(), true)
+    expectEqual(UI.entry(Menu(), "Quêtes haut niveau").isSelected(), true)
+end)
+
+test("menu : sans les quêtes disponibles, « non découvertes » et « toutes les cartes » sont grisées", function()
     WithDeadmines()
     UI.entry(Menu(), "Quêtes disponibles").setSelected()
     expectEqual(QuestLanternDB.available, false)
     expectEqual(UI.entry(Menu(), "Quêtes en zones").enabled, false)
+    expectEqual(UI.entry(Menu(), "Quêtes disponibles sur toutes").enabled, false)
     expectEqual(UI.entry(Menu(), "Quêtes bas niveau").enabled, true, "elles valent aussi pour les donjons")
 end)
 
@@ -129,7 +142,7 @@ test("options : les mêmes cases dans Options > AddOns", function()
         names[i] = setting.variable
     end
     expectEqual(table.concat(names, ","),
-        "QuestLantern_enabled,QuestLantern_available,QuestLantern_trivial,QuestLantern_hideCloth,QuestLantern_hidePvP,QuestLantern_exploredOnly")
+        "QuestLantern_enabled,QuestLantern_available,QuestLantern_everywhere,QuestLantern_trivial,QuestLantern_high,QuestLantern_hideCloth,QuestLantern_hidePvP,QuestLantern_exploredOnly")
     local enabled = UI.settings.byVariable.QuestLantern_enabled
     expectEqual(enabled:GetValue(), true)
     enabled:SetValue(false)

@@ -1145,10 +1145,17 @@ end
 -- ---------------------------------------------------------------------------
 -- Verdicts : quêtes disponibles maintenant
 
+-- D'abord les quêtes à prendre, puis celles de trop haut niveau, puis les
+-- grises : la première d'un groupe donne sa couleur au « ! ».
+local function Rank(offer)
+    return offer.trivial and 3 or offer.high and 2 or 1
+end
+
 local function SortOffers(offers)
     sort(offers, function(a, b)
-        if a.trivial ~= b.trivial then
-            return b.trivial
+        local rankA, rankB = Rank(a), Rank(b)
+        if rankA ~= rankB then
+            return rankA < rankB
         end
         if a.level ~= b.level then
             return a.level < b.level
@@ -1168,9 +1175,11 @@ function Data.IsHidden(questID, options)
         or (options.hidePvP and Data.pvp and Data.pvp[questID]) or false
 end
 
--- Une fonction questID → verdict ({ trivial, repeatable, level }) ou false,
--- qui garde ses réponses le temps d'un affichage. options : trivial,
--- hideCloth, hidePvP ; skip[questID] : quêtes que le jeu montre déjà.
+-- Une fonction questID → verdict ({ trivial, high, repeatable, level }) ou
+-- false, qui garde ses réponses le temps d'un affichage. options : trivial,
+-- high (aussi les quêtes auxquelles il ne manque que le niveau ; high vaut
+-- alors le niveau requis), hideCloth, hidePvP ; skip[questID] : quêtes que le
+-- jeu montre déjà.
 local function Verdicts(lib, player, options, skip)
     local verdicts = {}
     return function(questID)
@@ -1178,11 +1187,12 @@ local function Verdicts(lib, player, options, skip)
         if verdict == nil then
             verdict = false
             local quest = Reader(lib, questID)
-            local ok, available = pcall(Available.IsAvailable, questID, quest, player)
+            local ok, available = pcall(Available.IsAvailable, questID, quest, player, options.high)
             if ok and available and not (skip and skip[questID]) and not Data.IsHidden(questID, options) then
-                local trivial = Available.IsTrivial(quest, player)
+                local high = Available.IsTooHigh(quest, player) and quest("requiredLevel") or nil
+                local trivial = not high and Available.IsTrivial(quest, player)
                 if options.trivial or not trivial then
-                    verdict = { trivial = trivial, repeatable = Available.IsRepeatable(quest), level = quest("questLevel") or 0 }
+                    verdict = { trivial = trivial, high = high, repeatable = Available.IsRepeatable(quest), level = quest("questLevel") or 0 }
                 end
             end
             verdicts[questID] = verdict
@@ -1192,12 +1202,12 @@ local function Verdicts(lib, player, options, skip)
 end
 
 -- Une quête d'un donjon, coché ou non, porte son nom et son icône
--- (offer.dungeon, offer.dungeonAtlas).
-local function Offer(questID, verdict, kind, starterID, x, y)
+-- (offer.dungeon, offer.dungeonAtlas). zoneID : la carte de zone du donneur.
+local function Offer(questID, verdict, kind, starterID, x, y, zoneID)
     local dungeon = Data.dungeonOf and Data.dungeonOf[questID]
     return {
-        questID = questID, x = x, y = y,
-        trivial = verdict.trivial, repeatable = verdict.repeatable, level = verdict.level,
+        questID = questID, x = x, y = y, zoneID = zoneID,
+        trivial = verdict.trivial, high = verdict.high, repeatable = verdict.repeatable, level = verdict.level,
         kind = kind, starterID = starterID,
         dungeon = dungeon and dungeon.name, dungeonAtlas = dungeon and dungeon.atlas,
     }
@@ -1235,8 +1245,8 @@ function Data.AreasForMap(uiMapID)
     return areas
 end
 
--- Cartes où l'addon montre les quêtes disponibles : les cartes de zone
--- (villes comprises).
+-- Cartes où l'addon montre toujours les quêtes disponibles : les cartes de
+-- zone (villes comprises). Les continents et le monde sont une option.
 function Data.IsOfferMap(uiMapID)
     local info = uiMapID and C_Map.GetMapInfo(uiMapID)
     return info ~= nil and info.mapType == Enum.UIMapType.Zone
@@ -1269,49 +1279,17 @@ function Data.IsExplored(uiMapID, x, y)
     return areas ~= nil and #areas > 0
 end
 
--- Les quêtes disponibles sur une carte de zone, une par emplacement de
--- donneur : { questID, x, y, trivial, repeatable, level, kind, starterID }.
--- options.trivial : aussi les quêtes grises ; options.exploredOnly :
--- seulement là où la carte est dévoilée. D'abord les quêtes utiles, puis par
--- niveau.
-function Data.OffersOnMap(uiMapID, options)
-    options = options or {}
-    local result = {}
-    local lib = Data.Lib()
-    if not lib or not Data.index or not Data.IsOfferMap(uiMapID) then
-        return result
-    end
-    local Verdict = Verdicts(lib, Data.Player(lib), options, ShownByTheGame(uiMapID))
-    for _, areaID in ipairs(Data.AreasForMap(uiMapID)) do
-        for _, entry in ipairs(Data.index[areaID]) do
-            local questID, kind, starterID = entry[1], entry[2], entry[3]
-            local verdict = Verdict(questID)
-            if verdict then
-                local entity = kind == NPC and lib.Npc or lib.Object
-                for _, coord in ipairs((entity.spawns(starterID) or {})[areaID] or {}) do
-                    if ValidCoord(coord) then
-                        local x, y = coord[1] / 100, coord[2] / 100
-                        if not options.exploredOnly or Data.IsExplored(uiMapID, x, y) then
-                            result[#result + 1] = Offer(questID, verdict, kind, starterID, x, y)
-                        end
-                    end
-                end
-            end
-        end
-    end
-    return SortOffers(result)
-end
-
 -- ---------------------------------------------------------------------------
--- Quêtes des donjons cochés, sur toutes les cartes
+-- Placer un donneur sur la carte affichée
 
--- Les deux façons de placer un point sur la carte affichée, nil s'il n'y est
--- pas :
+-- Les deux façons de placer un point sur la carte affichée, nil si elle ne
+-- s'y prête pas :
 --   InArea(zone de la base, x %, y %) : un donneur dans une zone ;
 --   InZone(carte de zone, x, y) : une entrée de donjon, en coordonnées de sa
 --   carte de zone.
--- Tel quel sur la carte de la zone, par le rectangle de la zone sur un
--- continent ou le monde.
+-- Elles rendent x, y et la carte de zone du point, ou rien s'il n'est pas sur
+-- la carte affichée. Tel quel sur la carte de la zone, par le rectangle de la
+-- zone sur un continent ou le monde.
 local function Placer(uiMapID)
     local info = C_Map.GetMapInfo(uiMapID)
     if not info then
@@ -1320,11 +1298,11 @@ local function Placer(uiMapID)
     if info.mapType == Enum.UIMapType.Zone then
         return function(areaID, x, y)
             if IsAreaOfMap(areaID, uiMapID, info.name) then
-                return x / 100, y / 100
+                return x / 100, y / 100, uiMapID
             end
         end, function(zoneID, x, y)
             if zoneID == uiMapID then
-                return x, y
+                return x, y, zoneID
             end
         end
     end
@@ -1339,19 +1317,83 @@ local function Placer(uiMapID)
             zoneByName[norm] = zoneID
         end
     end
+    local zoneOfArea = {}
+    local function ZoneOfArea(areaID)
+        local zoneID = zoneOfArea[areaID]
+        if zoneID == nil then
+            zoneID = MAP_OF_AREA[areaID] or zoneByName[Normalize(AreaName(areaID) or nil) or ""] or false
+            zoneOfArea[areaID] = zoneID
+        end
+        return zoneID
+    end
     local function InZone(zoneID, x, y)
         if zoneID == uiMapID then
             return x, y -- entrée relevée sur cette carte même (continent)
         end
         local rect = zoneID and Points.RectOn(zoneID, uiMapID)
         if rect then
-            return rect[1] + x * (rect[2] - rect[1]), rect[3] + y * (rect[4] - rect[3])
+            return rect[1] + x * (rect[2] - rect[1]), rect[3] + y * (rect[4] - rect[3]), zoneID
         end
     end
     return function(areaID, x, y)
-        return InZone(MAP_OF_AREA[areaID] or zoneByName[Normalize(AreaName(areaID) or nil) or ""], x / 100, y / 100)
+        return InZone(ZoneOfArea(areaID), x / 100, y / 100)
     end, InZone
 end
+
+-- ---------------------------------------------------------------------------
+-- Quêtes disponibles
+
+-- Les quêtes disponibles sur une carte de zone, et avec options.everywhere
+-- sur un continent ou le monde, une par emplacement de donneur : { questID,
+-- x, y, zoneID, trivial, high, repeatable, level, kind, starterID }.
+-- options.trivial : aussi les quêtes grises ; options.high : aussi celles de
+-- trop haut niveau ; options.exploredOnly : seulement là où la carte de la
+-- zone est dévoilée. Dans l'ordre de Rank, puis par niveau.
+function Data.OffersOnMap(uiMapID, options)
+    options = options or {}
+    local result = {}
+    local lib = Data.Lib()
+    local isZone = Data.IsOfferMap(uiMapID)
+    if not lib or not Data.index or not (isZone or (options.everywhere and Points.IsHandledMap(uiMapID))) then
+        return result
+    end
+    local InArea = Placer(uiMapID)
+    -- Le jeu ne montre ses « ! » que sur les cartes de zone : ailleurs, rien
+    -- à ne pas doubler.
+    local Verdict = Verdicts(lib, Data.Player(lib), options, isZone and ShownByTheGame(uiMapID) or nil)
+    local function AddArea(areaID)
+        for _, entry in ipairs(Data.index[areaID]) do
+            local questID, kind, starterID = entry[1], entry[2], entry[3]
+            local verdict = Verdict(questID)
+            if verdict then
+                local entity = kind == NPC and lib.Npc or lib.Object
+                for _, coord in ipairs((entity.spawns(starterID) or {})[areaID] or {}) do
+                    if ValidCoord(coord) then
+                        local x, y, zoneID = InArea(areaID, coord[1], coord[2])
+                        if not options.exploredOnly or Data.IsExplored(zoneID, coord[1] / 100, coord[2] / 100) then
+                            result[#result + 1] = Offer(questID, verdict, kind, starterID, x, y, zoneID)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if isZone then
+        for _, areaID in ipairs(Data.AreasForMap(uiMapID)) do
+            AddArea(areaID)
+        end
+    else
+        for areaID in pairs(Data.index) do
+            if InArea(areaID, 0, 0) then -- zone dessinée sur cette carte
+                AddArea(areaID)
+            end
+        end
+    end
+    return SortOffers(result)
+end
+
+-- ---------------------------------------------------------------------------
+-- Quêtes des donjons cochés, sur toutes les cartes
 
 -- Les débuts des quêtes de donjon choisies (selected[questID], onglet
 -- Donjons) et disponibles, sur une carte de zone, de continent ou du monde.
@@ -1371,9 +1413,9 @@ function Data.DungeonOffers(uiMapID, selected, options)
     local player = Data.Player(lib)
     local Verdict = Verdicts(lib, player, options)
 
-    local function Add(questID, verdict, kind, starterID, dungeon, x, y, inside)
+    local function Add(questID, verdict, kind, starterID, dungeon, inside, x, y, zoneID)
         if x then
-            local offer = Offer(questID, verdict, kind, starterID, x, y)
+            local offer = Offer(questID, verdict, kind, starterID, x, y, zoneID)
             offer.dungeon, offer.inside = dungeon.name, inside
             result[#result + 1] = offer
         end
@@ -1399,12 +1441,11 @@ function Data.DungeonOffers(uiMapID, selected, options)
                             for areaID, coords in pairs(entity.spawns(starterID) or {}) do
                                 for _, coord in ipairs(coords) do
                                     if ValidCoord(coord) then
-                                        Add(questID, verdict, kind, starterID, dungeon, InArea(areaID, coord[1], coord[2]))
+                                        Add(questID, verdict, kind, starterID, dungeon, false, InArea(areaID, coord[1], coord[2]))
                                     elseif IsInstanceCoord(coord) and not atEntrance then
                                         atEntrance = true
                                         for _, entrance in ipairs(dungeon.entrances) do
-                                            local x, y = InZone(entrance.mapID, entrance.x, entrance.y)
-                                            Add(questID, verdict, kind, starterID, dungeon, x, y, true)
+                                            Add(questID, verdict, kind, starterID, dungeon, true, InZone(entrance.mapID, entrance.x, entrance.y))
                                         end
                                     end
                                 end
@@ -1438,7 +1479,8 @@ function Data.CountAvailable(dungeon, options)
     local Verdict = Verdicts(lib, Data.Player(lib), options or {})
     local count = 0
     for _, questID in ipairs(dungeon.quests) do
-        if Verdict(questID) then
+        local verdict = Verdict(questID)
+        if verdict and not verdict.high then
             count = count + 1
         end
     end

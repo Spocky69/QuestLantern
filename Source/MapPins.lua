@@ -184,27 +184,43 @@ function ProviderBase:Show(mapID, points, iconSize, fromOnShow)
 end
 
 -- Plusieurs demandes rapprochées (journal, zoom) : un seul calcul.
-function ProviderBase:RequestRefresh()
-    if self.pending or not self:GetMap() then
+-- regroupOnly : seul l'écart entre les icônes a changé.
+function ProviderBase:RequestRefresh(regroupOnly)
+    if not self:GetMap() then
+        return
+    end
+    self.outdated = self.outdated or not regroupOnly
+    if self.pending then
         return
     end
     self.pending = true
     C_Timer.After(REFRESH_DELAY, function()
-        self.pending = false
+        local outdated = self.outdated
+        self.pending, self.outdated = false, false
         local map = self:GetMap()
         if map and map:IsShown() then
-            self:RefreshAllData()
+            if outdated then
+                self:RefreshAllData()
+            else
+                self:Regroup()
+            end
         end
     end)
 end
 
+-- Regrouper les icônes : tout refaire, sauf pour un fournisseur qui garde ses
+-- points (Offers.lua).
+function ProviderBase:Regroup()
+    self:RefreshAllData()
+end
+
 -- Le zoom change l'écart entre les icônes : on regroupe à nouveau.
 function ProviderBase:OnCanvasScaleChanged()
-    self:RequestRefresh()
+    self:RequestRefresh(true)
 end
 
 function ProviderBase:OnCanvasSizeChanged()
-    self:RequestRefresh()
+    self:RequestRefresh(true)
 end
 
 -- Les fournisseurs de l'addon, branchés ensemble sur la carte du monde.

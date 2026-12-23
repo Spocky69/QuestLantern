@@ -86,7 +86,10 @@ Règles :
 Fait au lot 2 (`Available.lua`, `Data.lua`, `Offers.lua`).
 
 - **Ce que le jeu montre déjà** : la carte Forever a un `QuestOfferDataProvider`. Il ne montre que les débuts des suites de quêtes que le client connaît (`C_QuestLine.GetAvailableQuestLines`). L'addon complète ces « ! » sans les doubler.
-- Sur la carte de zone seulement (villes comprises) : au niveau du monde, il y en aurait trop.
+- Sur la carte de zone (villes comprises). Sur les continents et le monde, c'est une option (`everywhere`, « Quêtes disponibles sur toutes les cartes », décochée par défaut, demande du 23/12). Le jeu n'y montre aucun « ! » (`MapUtil.ShouldMapTypeShowQuests`) : l'addon y montre donc aussi ceux qu'il lui laisse sur la zone. Mesuré sur la vraie base, personnage de niveau 34 : 18 repères en Kalimdor, 22 dans les Royaumes de l'Est, 35 sur le monde ; avec le haut niveau, 60, 48 et 88.
+  - l'infobulle s'arrête à dix quêtes et dit combien il en reste (« et 12 de plus ») ; sur la carte de zone, elle les montre toutes ;
+  - le zoom ne fait que regrouper les icônes (`Regroup`), sans relire la base.
+- **Quêtes haut niveau** (`high`, décochée par défaut, demande du 23/12) : celles auxquelles il ne manque que le niveau requis. Une quête qui demande aussi une autre quête, un métier ou une réputation reste cachée. « ! » rouge, comme dans le volet des donjons ; l'infobulle dit « (niveau 40 requis) ». Vaut aussi pour les quêtes de donjon choisies.
 - **Icônes du jeu** (`QuestOfferDataProvider`) : « ! » `QuestNormal` dans un repère de 22 × 22, et « ! » bleu `UI-QuestPoiRecurring-QuestBang` pour une quête répétable. Une quête grise garde la même icône à 50 % d'opacité, comme le fait le jeu. Les grises sont cachées par défaut.
 - **Lecture de la base** : 5 s après la connexion, l'addon lit QuestieDB en tâche de fond, 200 quêtes par image. Il range les donneurs (PNJ et objets) par zone de la base. Il écarte d'emblée :
   - les quêtes d'une autre race ou classe ;
@@ -108,7 +111,7 @@ Fait au lot 2 (`Available.lua`, `Data.lua`, `Offers.lua`).
 - **Zones** : la base range les apparitions par zone (AreaID), pas par carte. L'addon relie la zone à la carte par leur nom dans la langue du client (`C_Map.GetAreaInfo` et `C_Map.GetMapInfo`), sans les tables de Questie. Les coordonnées sont prises telles quelles, comme le fait Questie (il n'applique pas `EraToForever`).
 - **Quêtes en zones non découvertes** (case cochée par défaut ; réglage `exploredOnly`) ; décochée : pas de « ! » sous le brouillard de la carte (`C_MapExplorationInfo.GetExploredAreaIDsAtPosition`). Les villes, sans brouillard, sont toujours montrées.
 - **Infobulle** : le nom du donneur en blanc, puis ses quêtes « [niveau] nom » avec la couleur de difficulté.
-- **Clic** : pose le point de destination du jeu sur le donneur, suivi par la flèche du jeu. Un second clic au même endroit l'enlève. C'est ce que fait le jeu sur ses propres « ! ».
+- **Clic** : sur la carte de zone, pose le point de destination du jeu sur le donneur, suivi par la flèche du jeu. Un second clic au même endroit l'enlève. C'est ce que fait le jeu sur ses propres « ! ». Sur un continent ou le monde, le clic ouvre la carte de la zone, comme pour les quêtes en cours (23/12 ; vaut aussi pour les quêtes de donjon, qui y posaient avant un point de destination).
 - **Limites connues** :
   - **quêtes de la Saison de la découverte** (vu en jeu le 22/12 : Alonso, en Orneval) : QuestieDB en garde, absentes de Forever. L'addon les écarte par leurs numéros (`OTHER_SEASON`, relevés sur QuestieDB 1.1.16 : des numéros de 78000 à 83999 dont le nom n'est pas traduit, moins deux livres de la bibliothèque de Hurlevent, 79953 et 81951). D'abord fait en comparant les noms dans le jeu, ce qui ne marchait pas en anglais ;
   - **nom de zone et nom de carte** (vu en jeu le 22/12 : aucune quête en Sombrivage) : le jeu nomme la carte « Sombrivage » et la zone « Sombrivage (Darkshore) ». Dix zones françaises et trois allemandes diffèrent ainsi. La zone et sa carte sont reliées par leurs numéros (`MAP_OF_AREA`, 50 cartes, tables du jeu 1.60.2) ; le nom ne sert plus que pour une zone ajoutée depuis ;
@@ -116,7 +119,7 @@ Fait au lot 2 (`Available.lua`, `Data.lua`, `Offers.lua`).
   - **quêtes grises** : le « ! » est en gris (demande du 22/12), et plus seulement transparent ;
   - **quêtes en plusieurs exemplaires** (vu le 22/12 : « Le Décapeur 5200 ! » trois fois dans Gnomeregan, un par machine) : même nom, même niveau, et chacune exclut l'autre. Le volet n'en garde qu'une (`MergeTwins`), avec l'état de la copie la plus avancée ;
   - la liste des quêtes cachées de Questie (quêtes retirées, JcJ disparues…) est dans Questie, pas dans QuestieDB ; l'addon n'écarte que les catégories d'événements et les quêtes sans condition connue ;
-  - **condition inconnue de la base** (vu en jeu le 22/12 : deux « Récompense d'héritage » chez Wiley, à Cabestan) : QuestieDB les dit prenables dès le niveau 1, sans rien d'autre à remplir. L'addon écarte donc les quêtes de niveau 20 ou plus, de niveau requis 1, sans prérequis, métier, réputation ni sort : surtout les livres de la bibliothèque de Hurlevent, les caisses scellées, le concours de pêche et les chevalières de mérite. « La Corne de Xelthos » (78261) est gardée par exception. La règle cache aussi cinq quêtes de niveau 60 que Questie montre (9415, 9416, 9419, 9422, 98372) ;
+  - **condition inconnue de la base** (vu en jeu le 22/12 : deux « Récompense d'héritage » chez Wiley, à Cabestan) : QuestieDB les dit prenables dès le niveau 1, sans rien d'autre à remplir. L'addon écarte donc les quêtes de niveau 20 ou plus, de niveau requis 1, sans prérequis, métier, réputation ni sort : surtout les livres de la bibliothèque de Hurlevent, les caisses scellées, le concours de pêche et les chevalières de mérite. Deux vraies quêtes sont gardées par exception (`REALLY_OPEN`) : « La Corne de Xelthos » (78261) et « Une triste fin » (98372, corps d'un garde des Veilleurs au Bois de la Pénombre, absente de la carte en jeu le 23/12 ; faite au niveau 34 alors que la base la dit de niveau 60). Sa jumelle « Un triste sort » (99267, même PNJ) reste cachée, comme dans Questie. Les quatre quêtes de Silithus que la règle cache (9415, 9416, 9419, 9422) sont d'une phase pas encore ouverte : Questie les cache aussi ;
   - une compétence rangée sous un en-tête replié de la fenêtre des compétences n'est pas vue ;
   - une faction jamais rencontrée compte pour 0 point de réputation.
 
@@ -193,7 +196,9 @@ Fait le 21/12 (`Menu.lua`, `DungeonTab.lua`, `Settings.lua`).
 - **Un bouton rond** dans le style du jeu, avec l'icône de l'addon. Il se range sous les boutons natifs du coin haut-droit de la carte : filtres, puis épingle, tous les 32 pixels (`AddOverlayFrames` de Blizzard). Son menu utilise le système de menus du jeu (`MenuUtil`) :
   - Quêtes en cours (continents et monde)
   - Quêtes disponibles ; sans QuestieDB, l'entrée est grisée et son infobulle dit d'installer QuestieDB
+  - Quêtes disponibles sur toutes les cartes ; grisée si les quêtes disponibles sont coupées
   - Quêtes bas niveau (pour la zone comme pour les donjons)
+  - Quêtes haut niveau (de même)
   - Quêtes de dons d'étoffe, Quêtes JcJ (5.5)
   - Quêtes en zones non découvertes ; grisée si les quêtes disponibles sont coupées
   - **Coché = montré**, partout (demande du 22/12 : « Masquer… » et « Seulement… » disaient l'inverse des autres). Les réglages enregistrés gardent leur nom et leur sens (`hideCloth`, `hidePvP`, `exploredOnly`), seule la case est inversée
@@ -224,7 +229,7 @@ Fait le 21/12 (`Menu.lua`, `DungeonTab.lua`, `Settings.lua`).
 - **Page Options > AddOns > Quest Lantern** : les mêmes cases que le menu, en réglages « proxy » du jeu (`Settings.RegisterProxySetting`). Le menu prévient la page quand il change une case (`Settings.NotifyUpdate`).
 - Rien sur la minicarte, pas de traqueur, pas de message dans le chat.
 - `/ql` ouvre le même menu sous la souris. `/ql info` donne l'état de l'addon pour un rapport : QuestieDB, avancement de la lecture, zones reliées, donjons par source et quêtes disponibles de la carte ouverte.
-- Réglages du compte (`QuestLanternDB` : `enabled`, `available`, `exploredOnly`, `trivial`, `hideCloth`, `hidePvP`, `panelShown`, `panelTab`, `panelOffset`, `showLowDungeons`) ; quêtes de donjon choisies par personnage (`QuestLanternCharDB.quests`).
+- Réglages du compte (`QuestLanternDB` : `enabled`, `available`, `everywhere`, `exploredOnly`, `trivial`, `high`, `hideCloth`, `hidePvP`, `panelShown`, `panelTab`, `panelOffset`, `showLowDungeons`) ; quêtes de donjon choisies par personnage (`QuestLanternCharDB.quests`).
 - Textes en français et en anglais, comme Track Keeper (`T(fr, en)`).
 
 ## 6. Pièges connus
@@ -260,4 +265,5 @@ Tests hors du jeu avec lupa, comme Forever Auction : `python -I Outils\lua_test.
 | 3 sexies | Suites remontées jusqu'à leurs prérequis hors du donjon ; clic sur une suite : la région du donneur, qui brille ; version 0.5.0 | **Écrit le 21/12** (110 tests hors du jeu, prérequis vérifiés sur la vraie QuestieDB) ; **testé en jeu le 22/12, commité** |
 | 3 septies | Ailes séparées (Monastère Écarlate en 4), petit tourbillon après le nom des quêtes de donjon, « ! » gris pour un blocage de niveau, pastille du journal, suites qui partagent un prérequis : une ligne tant qu'elles en sont à la même quête, puis une chacune ; chaque ligne au nom de l'étape en cours ; version 0.5.0 | **Écrit le 21/12** (121 tests hors du jeu) ; **testé en jeu le 22/12, commité** |
 | 4 | Publication CurseForge : version 1.0.0, page (`curseforge/`), notes (`CHANGELOG.md`), zip (`python -I Outils\paquet.py`), QuestieDB en dépendance facultative | **Préparé le 22/12**, guide complet dans `curseforge/PUBLIER.html` (`python -I Outils\guide.py`) ; versions suivantes envoyées par GitHub à chaque tag, comme Forever Auction (`.github/workflows/release.yml`, `.pkgmeta`, secret `CF_API_KEY`) ; licence All Rights Reserved ; images faites (`curseforge/screenshots`) ; projet 1895557, 1.0.0 envoyée le 22/12, validée le 23/12 |
-| 5 | Version 1.0.1 : quêtes sans condition connue cachées, quêtes en plusieurs exemplaires réunies | **Écrit le 22/12**, à tester en jeu ; à publier par un tag une fois la 1.0.0 acceptée par CurseForge |
+| 5 | Version 1.0.1 : quêtes sans condition connue cachées, quêtes en plusieurs exemplaires réunies | **Publiée le 23/12** par le tag 1.0.1 ; quêtes de Cabestan à revoir en jeu |
+| 6 | Version 1.1.0 : « Une triste fin » de nouveau montrée ; options « Quêtes disponibles sur toutes les cartes » et « Quêtes haut niveau » | **Écrit le 23/12** (141 tests hors du jeu, mesuré sur la vraie QuestieDB) ; validé par l'utilisateur et **publié le 23/12** par le tag 1.1.0 |

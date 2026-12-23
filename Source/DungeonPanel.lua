@@ -61,7 +61,7 @@ local STATUS_ICONS = {
     trivial = { atlas = "QuestNormal", alpha = 0.8, grey = true },
     -- Pas encore le niveau : on sait où la prendre, elle viendra. « ! »
     -- rouge : le gris veut dire bas niveau.
-    soon = { atlas = "QuestNormal", tint = { 255, 70, 50 } },
+    soon = { atlas = "QuestNormal", tint = ns.HIGH_TINT },
     -- Une quête à faire avant, ou une autre condition : le cadenas du jeu.
     locked = { atlas = "QuestSharing-QuestLog-Padlock" },
 }
