@@ -1,2 +1,5 @@
 Publication/
 __pycache__/
+
+# Captures brutes du jeu : on y lit des noms de joueurs
+curseforge/captures/

@@ -43,7 +43,7 @@ IMAGES = [
     ("03-quetes-a-prendre.png", "Les quêtes à prendre",
      "Au survol : le donneur, le niveau de chaque quête, et son donjon s'il y en a un."),
     ("04-donjons.png", "Les quêtes de donjon et de raid",
-     "Les suites de chaque donjon, avec l'étape où vous en êtes. Un clic montre où elle commence."),
+     "Les suites de chaque donjon, avec l'étape où vous en êtes. Un clic montre sur la carte où la prendre."),
     ("05-menu.png", "Choisissez ce que montre la carte",
      "Coché veut dire affiché. Le menu s'ouvre avec le bouton rond de la carte ou /ql."),
 ]
@@ -78,7 +78,7 @@ STEPS = [
             (f"Image {number} : légende", "Champ « Description » de l'image.", text, None))
     ]),
     ("4. Après la création", [
-        ("Numéro du projet", "Affiché sur la page du projet (Project ID). Donne-le à Claude : il l'ajoute à l'addon.", None, None),
+        ("Numéro du projet", "Déjà dans l'addon (X-Curse-Project-ID du toc).", "1895557", None),
     ]),
     ("5. Envoi automatique des versions suivantes (à régler une fois)", [
         ("Jeton CurseForge", "Crée un jeton d'API sur cette page. Ne l'envoie à personne, Claude compris.",

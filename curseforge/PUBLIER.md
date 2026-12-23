@@ -1,4 +1,4 @@
-# Quest Lantern 1.0.0 : publier sur CurseForge
+# Quest Lantern 1.0.1 : publier sur CurseForge
 
 Fait par `python -I Outils/guide.py`, ne pas modifier à la main. [PUBLIER.html](PUBLIER.html) a le même contenu, avec un bouton « Copier » par champ.
 
@@ -142,10 +142,10 @@ https://github.com/Spocky69/QuestLantern/issues
 
 Colle ce chemin dans la fenêtre de choix de fichier.
 
-[Ouvrir le zip](../Publication/QuestLantern-1.0.0.zip)
+[Ouvrir le zip](../Publication/QuestLantern-1.0.1.zip)
 
 ````text
-E:\Wow\QuestLantern\Publication\QuestLantern-1.0.0.zip
+E:\Wow\QuestLantern\Publication\QuestLantern-1.0.1.zip
 ````
 
 ### Display name
@@ -153,7 +153,7 @@ E:\Wow\QuestLantern\Publication\QuestLantern-1.0.0.zip
 Nom affiché du fichier.
 
 ````text
-Quest Lantern 1.0.0
+Quest Lantern 1.0.1
 ````
 
 ### Release type
@@ -169,15 +169,10 @@ World of Warcraft Forever, 1.60.1.
 Réglé sur Markdown.
 
 ````text
-## 1.0.0
+## 1.0.1
 
-For World of Warcraft Forever.
-
-- Your current quests on the continent and world maps too, with the game's own icons.
-- The quests you can pick up on the zone map (needs QuestieDB): yellow "!" when useful, gray when low level, a small swirl for dungeon quests.
-- Dungeon and raid panel next to the map: levels, quest chains, the step you are on, and where to pick it up.
-- Options, from the round button on the map: low-level quests, cloth donations, PvP quests, undiscovered areas.
-- English and French.
+- Quests that look available but need something the quest data does not know (heirloom rewards, sealed crates, library books...) no longer show a "!".
+- Dungeon panel: a quest that exists in several copies, of which you can only do one, now shows once ("The Sparklematic 5200!" in Gnomeregan).
 ````
 
 ### Relations
@@ -291,7 +286,7 @@ Les quêtes de donjon et de raid
 Champ « Description » de l'image.
 
 ````text
-Les suites de chaque donjon, avec l'étape où vous en êtes. Un clic montre où elle commence.
+Les suites de chaque donjon, avec l'étape où vous en êtes. Un clic montre sur la carte où la prendre.
 ````
 
 ### Image 5
@@ -324,7 +319,11 @@ Coché veut dire affiché. Le menu s'ouvre avec le bouton rond de la carte ou /q
 
 ### Numéro du projet
 
-Affiché sur la page du projet (Project ID). Donne-le à Claude : il l'ajoute à l'addon.
+Déjà dans l'addon (X-Curse-Project-ID du toc).
+
+````text
+1895557
+````
 
 ## 5. Envoi automatique des versions suivantes (à régler une fois)
 

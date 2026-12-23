@@ -5,6 +5,7 @@
 ## Author: Spocky
 ## Version: 1.0.1
 ## X-License: All Rights Reserved
+## X-Curse-Project-ID: 1895557
 ## IconTexture: Interface\AddOns\QuestLantern\Icon
 ## Category-enUS: Quests
 ## Category-frFR: Quêtes
