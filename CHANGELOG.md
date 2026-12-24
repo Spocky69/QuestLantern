@@ -1,5 +1,10 @@
 # Quest Lantern
 
+## 1.1.2
+
+- QuestieDB is now required: without its quest data, most of the addon had nothing to show. The CurseForge app installs it for you. If you install addons by hand, install QuestieDB too, or the game will not load Quest Lantern.
+- With "Quests in undiscovered areas" unticked, quest givers who stand between two areas now show once you have discovered the nearest one. Nearly a quarter of them never did, including everyone in Moonglade.
+
 ## 1.1.1
 
 - With "Quests in undiscovered areas" unticked, the quests of the six capital cities no longer disappear from the map.

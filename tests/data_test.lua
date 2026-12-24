@@ -11,8 +11,8 @@ local function Start(withQuestieDB)
     if withQuestieDB ~= false then
         World.installQuestieDB()
     end
-    local ns = Game.load({ "Locale.lua", "Points.lua", "Available.lua", "Data.lua" })
-    return ns.Data
+    local ns = Game.load({ "Locale.lua", "Points.lua", "Available.lua", "Places.lua", "Data.lua" })
+    return ns.Data, ns
 end
 
 local function Index(Data)
@@ -242,6 +242,97 @@ test("toutes les cartes : le brouillard se lit sur la carte de zone du donneur",
     local offers = Data.OffersOnMap(World.EK, { everywhere = true, exploredOnly = true })
     expectEqual(#offers, 1)
     expectNear(offers[1].x, 0.43, "à l'ouest d'Elwynn")
+end)
+
+-- Un point de la carte en %, depuis des points de Places.lua (1002 x 668).
+local function At(x, y)
+    return { x / 1002 * 100, y / 668 * 100 }
+end
+
+test("entre deux lieux : montrée si le plus proche est découvert", function()
+    local Data, ns = Start()
+    ns.Places[ELWYNN] = { { 100, 300, 100, 300, 80, 90 }, { 500, 700, 100, 300, 480, 90 } }
+    Npc(1, { spawns = { [AREA_ELWYNN] = { At(310, 200) } } }) -- hors des deux, au bord du premier
+    Quest(100, { startedBy = { { 1 } } })
+    Index(Data)
+    local options = { exploredOnly = true }
+    expectEqual(#Data.OffersOnMap(ELWYNN, options), 0, "aucun lieu découvert")
+    World.shownPlaces[ELWYNN] = { { 480, 90 } }
+    expectEqual(#Data.OffersOnMap(ELWYNN, options), 0, "l'autre lieu ne compte pas")
+    World.shownPlaces[ELWYNN] = { { 480, 90 }, { 80, 90 } }
+    expectEqual(#Data.OffersOnMap(ELWYNN, options), 1, "le plus proche est découvert")
+    expectEqual(#Data.OffersOnMap(World.EK, { exploredOnly = true, everywhere = true }), 1, "sur le continent aussi")
+end)
+
+test("dans un lieu pas découvert : cachée, même contre un lieu découvert", function()
+    local Data, ns = Start()
+    -- Le troisième, au rectangle deviné, déborde sur le deuxième.
+    ns.Places[ELWYNN] = { { 100, 300, 100, 300, 80, 90 }, { 301, 700, 100, 300, 290, 90 }, { 200, 400, 100, 300, 100, 0 } }
+    Npc(1, { spawns = { [AREA_ELWYNN] = { At(302, 200) } } })
+    Quest(100, { startedBy = { { 1 } } })
+    Index(Data)
+    World.shownPlaces[ELWYNN] = { { 80, 90 }, { 100, 0 } }
+    expectEqual(#Data.OffersOnMap(ELWYNN, { exploredOnly = true }), 0)
+end)
+
+test("lieu sans image : le jeu répond pour son milieu", function()
+    local Data, ns = Start()
+    ns.Places[ELWYNN] = { { 100, 300, 100, 300 }, { 500, 700, 100, 300, 480, 90 } }
+    Npc(1, { spawns = { [AREA_ELWYNN] = { At(310, 200) } } })
+    Quest(100, { startedBy = { { 1 } } })
+    Index(Data)
+    World.shownPlaces[ELWYNN] = { { 480, 90 } }
+    expectEqual(#Data.OffersOnMap(ELWYNN, { exploredOnly = true }), 0, "pas découvert")
+    World.explored[ELWYNN] = function(x)
+        return x * 1002 < 300
+    end
+    expectEqual(#Data.OffersOnMap(ELWYNN, { exploredOnly = true }), 1, "découvert")
+end)
+
+test("carte absente de Places.lua : seulement ce que dit le jeu", function()
+    local Data, ns = Start()
+    ns.Places[ELWYNN] = nil
+    Npc(1, { spawns = { [AREA_ELWYNN] = { { 30, 50 }, { 70, 50 } } } })
+    Quest(100, { startedBy = { { 1 } } })
+    Index(Data)
+    World.explored[ELWYNN] = function(x)
+        return x < 0.5
+    end
+    expectEqual(#Data.OffersOnMap(ELWYNN, { exploredOnly = true }), 1)
+end)
+
+test("Places.lua : des rectangles bien formés, un coin par image", function()
+    local _, ns = Start()
+    local maps = 0
+    for mapID, places in pairs(ns.Places) do
+        maps = maps + 1
+        local corners = {}
+        for _, place in ipairs(places) do
+            expectEqual(#place == 4 or #place == 6, true, "4 ou 6 nombres, carte " .. mapID)
+            expectEqual(place[1] < place[2] and place[3] < place[4], true, "rectangle, carte " .. mapID)
+            if place[5] then
+                local corner = place[5] .. ":" .. place[6]
+                expectEqual(corners[corner], nil, "coin en double, carte " .. mapID)
+                corners[corner] = true
+            end
+        end
+    end
+    expectEqual(maps, 44)
+    expectEqual(ns.Places[World.STORMWIND], nil, "une ville n'a pas de brouillard")
+end)
+
+test("Désolace : Rigger Gizelton, juste hors du Convent de Mannoroc", function()
+    local Data, ns = Start()
+    ns.Places[ELWYNN] = ns.Places[1443] -- la vraie table, sur une carte du faux monde
+    Npc(1, { spawns = { [AREA_ELWYNN] = { { 45.4, 75.29 } } } })
+    Npc(2, { spawns = { [AREA_ELWYNN] = { { 62.3, 39.0 } } } }) -- Bibbly, à la Hutte de Kormek
+    Quest(5943, { startedBy = { { 1 } } })
+    Quest(5501, { startedBy = { { 2 } } })
+    Index(Data)
+    World.shownPlaces[ELWYNN] = { { 399, 380 } } -- Convent de Mannoroc
+    expectEqual(Ids(Data.OffersOnMap(ELWYNN, { exploredOnly = true })), "5943")
+    World.shownPlaces[ELWYNN] = { { 555, 181 } } -- Hutte de Kormek
+    expectEqual(Ids(Data.OffersOnMap(ELWYNN, { exploredOnly = true })), "5501")
 end)
 
 test("haut niveau : cachées, sauf demande ; après celles à prendre, avant les grises", function()

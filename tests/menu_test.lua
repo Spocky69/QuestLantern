@@ -38,7 +38,7 @@ test("bouton : un clic ouvre le menu", function()
     expectEqual(GameTooltip.lines[1], "Quest Lantern")
 end)
 
-test("menu sans QuestieDB : ce qui en dépend est grisé, avec la raison", function()
+test("menu, QuestieDB inutilisable : ce qui en dépend est grisé, avec la raison", function()
     UI.start(false)
     local entries = Menu()
     expectEqual(UI.menu.owner, UIParent, "/ql : menu sous la souris")
@@ -49,7 +49,7 @@ test("menu sans QuestieDB : ce qui en dépend est grisé, avec la raison", funct
     expectEqual(table.concat(kinds, " | "), table.concat({
         "title:Quest Lantern",
         "checkbox:Quêtes en cours",
-        "checkbox:Quêtes disponibles (demande QuestieDB)",
+        "checkbox:Quêtes disponibles (QuestieDB incompatible)",
         "checkbox:Quêtes disponibles sur toutes les cartes",
         "checkbox:Quêtes bas niveau",
         "checkbox:Quêtes haut niveau",
@@ -63,7 +63,7 @@ test("menu sans QuestieDB : ce qui en dépend est grisé, avec la raison", funct
     expectEqual(entries[2].isSelected(), true, "quêtes en cours cochées")
     expectEqual(entries[3].enabled, false)
     expectEqual(entries[3].isSelected(), false, "pas cochée sans QuestieDB")
-    expectEqual(Tooltip(entries[3])[2], "Installe l'addon QuestieDB pour les voir.")
+    expectEqual(Tooltip(entries[3])[2], "Mets à jour QuestieDB et Quest Lantern : leurs versions ne vont pas ensemble.")
     for i = 4, 10 do
         expectEqual(entries[i].enabled, false, entries[i].text)
     end
@@ -162,7 +162,7 @@ test("/ql info : l'état de l'addon", function()
     UI.start(false)
     SlashCmdList.QUESTLANTERN(" info ")
     local printed = UI.printed()
-    expectEqual(printed[2], "QuestieDB : absente (absent)")
+    expectEqual(printed[2], "QuestieDB : inutilisable (absent)")
     expectEqual(UI.menu, nil, "pas de menu")
 end)
 

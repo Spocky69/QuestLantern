@@ -7,8 +7,8 @@ enable-nolib-creation: no
 move-folders:
   QuestLantern/Source: QuestLantern
 
-# Installée par l'application CurseForge si le joueur le veut.
-optional-dependencies:
+# Installée par l'application CurseForge avec l'addon (« Dependencies » du toc).
+required-dependencies:
   - questiedb
 
 ignore:

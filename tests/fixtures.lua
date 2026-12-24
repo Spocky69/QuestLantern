@@ -66,7 +66,7 @@ function World.reset()
     -- Le personnage : humain guerrier de l'Alliance, niveau 10.
     World.player = { level = 10, raceID = 1, classID = 1, faction = "Alliance", completed = {}, log = {}, skills = {} }
     World.questLines = {}
-    World.explored = {}
+    World.explored, World.shownPlaces = {}, {}
     World.entrances = {}
     World.noDungeonMaps = false
     World.battlegrounds = {}
@@ -114,6 +114,15 @@ end
 
 function CreateVector2D(x, y)
     return { x = x, y = y }
+end
+
+-- Images des lieux découverts : World.shownPlaces[carte] = { { x, y }, ... }
+function C_MapExplorationInfo.GetExploredMapTextures(mapID)
+    local images = {}
+    for i, corner in ipairs(World.shownPlaces[mapID] or {}) do
+        images[i] = { offsetX = corner[1], offsetY = corner[2] }
+    end
+    return images
 end
 
 -- Entrées de donjon que la carte du jeu affiche : World.entrances[carte de zone]

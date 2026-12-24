@@ -69,7 +69,7 @@ STEPS = [
         ("Release type", "Release.", None, None),
         ("Version du jeu", "World of Warcraft Forever, 1.60.1.", None, None),
         ("Changelog", "Réglé sur Markdown.", changelog(), None),
-        ("Relations", "Cherche QuestieDB et choisis « Optional Dependency ».", "QuestieDB", None),
+        ("Relations", "Cherche QuestieDB et choisis « Required Dependency ».", "QuestieDB", None),
     ]),
     ("3. Ajouter les images", [
         field for number, (name, title, text) in enumerate(IMAGES, 1) for field in (

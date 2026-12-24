@@ -78,14 +78,15 @@ function ns.MenuGenerator(_, root)
     local hasData = Data.Lib() ~= nil
     local available = root:CreateCheckbox(
         hasData and T("Quêtes disponibles", "Available quests")
-            or T("Quêtes disponibles (demande QuestieDB)", "Available quests (needs QuestieDB)"),
+            or T("Quêtes disponibles (QuestieDB incompatible)", "Available quests (incompatible QuestieDB)"),
         function()
             return hasData and ns.db.available
         end, Toggle("available"))
     available:SetTooltip(Tooltip(hasData
         and T("Les quêtes que tu peux prendre, sur la carte de la zone.",
             "Quests you can pick up, on the zone map.")
-        or T("Installe l'addon QuestieDB pour les voir.", "Install the QuestieDB addon to see them.")))
+        or T("Mets à jour QuestieDB et Quest Lantern : leurs versions ne vont pas ensemble.",
+            "Update QuestieDB and Quest Lantern: their versions do not work together.")))
     available:SetEnabled(hasData)
 
     local zoneOptions = hasData and ns.db.available
@@ -221,7 +222,7 @@ end
 local function Info()
     local lib = Data.Lib()
     local lines = { ns.TITLE }
-    lines[#lines + 1] = "QuestieDB : " .. (lib and T("trouvée", "found") or (T("absente", "missing") .. " (" .. tostring(Data.problem) .. ")"))
+    lines[#lines + 1] = "QuestieDB : " .. (lib and T("trouvée", "found") or (T("inutilisable", "unusable") .. " (" .. tostring(Data.problem) .. ")"))
     if Data.index then
         local zones = 0
         for _ in pairs(Data.index) do

@@ -1,4 +1,4 @@
-# Quest Lantern 1.1.1 : publier sur CurseForge
+# Quest Lantern 1.1.2 : publier sur CurseForge
 
 Fait par `python -I Outils/guide.py`, ne pas modifier à la main. [PUBLIER.html](PUBLIER.html) a le même contenu, avec un bouton « Copier » par champ.
 
@@ -54,7 +54,7 @@ Your quests on every map, the quests you can pick up, and dungeon quests, with t
 The round lantern button on the map, or `/ql`, opens the menu. Ticked means shown: current quests, available quests, available quests on all maps, low-level quests, high-level quests, cloth donations, PvP quests, quests in undiscovered areas. The same options are in Esc > Options > AddOns.
 
 ### QuestieDB
-Available quests and dungeon quests need the **QuestieDB** addon, which holds the quest data. Without it, Quest Lantern still shows your current quests. You do not need Questie itself.
+Quest Lantern needs the **QuestieDB** addon, which holds the quest data: the game does not load Quest Lantern without it. The CurseForge app installs it for you. You do not need Questie itself.
 
 ### Good to know
 - The game does not say which wing of a dungeon a quest belongs to. Quest Lantern works it out from the level of the quest's targets, so a quest may sit in the wrong wing.
@@ -86,7 +86,7 @@ Available quests and dungeon quests need the **QuestieDB** addon, which holds th
 Le bouton rond à la lanterne sur la carte, ou `/ql`, ouvre le menu. Coché veut dire affiché : quêtes en cours, disponibles, disponibles sur toutes les cartes, bas niveau, haut niveau, dons d'étoffe, JcJ, en zones non découvertes. Les mêmes options sont dans Échap > Options > AddOns.
 
 ### QuestieDB
-Les quêtes à prendre et les quêtes de donjon demandent l'addon **QuestieDB**, qui contient les données des quêtes. Sans lui, Quest Lantern montre quand même vos quêtes en cours. Questie lui-même n'est pas nécessaire.
+Quest Lantern demande l'addon **QuestieDB**, qui contient les données des quêtes : sans lui, le jeu ne charge pas Quest Lantern. L'application CurseForge l'installe pour vous. Questie lui-même n'est pas nécessaire.
 
 ### Bon à savoir
 - Le jeu ne dit pas à quelle aile d'un donjon appartient une quête. Quest Lantern le déduit du niveau des cibles : une quête peut donc être rangée dans la mauvaise aile.
@@ -144,10 +144,10 @@ https://github.com/Spocky69/QuestLantern/issues
 
 Colle ce chemin dans la fenêtre de choix de fichier.
 
-[Ouvrir le zip](../Publication/QuestLantern-1.1.1.zip)
+[Ouvrir le zip](../Publication/QuestLantern-1.1.2.zip)
 
 ````text
-E:\Wow\QuestLantern\Publication\QuestLantern-1.1.1.zip
+E:\Wow\QuestLantern\Publication\QuestLantern-1.1.2.zip
 ````
 
 ### Display name
@@ -155,7 +155,7 @@ E:\Wow\QuestLantern\Publication\QuestLantern-1.1.1.zip
 Nom affiché du fichier.
 
 ````text
-Quest Lantern 1.1.1
+Quest Lantern 1.1.2
 ````
 
 ### Release type
@@ -171,14 +171,15 @@ World of Warcraft Forever, 1.60.1.
 Réglé sur Markdown.
 
 ````text
-## 1.1.1
+## 1.1.2
 
-- With "Quests in undiscovered areas" unticked, the quests of the six capital cities no longer disappear from the map.
+- QuestieDB is now required: without its quest data, most of the addon had nothing to show. The CurseForge app installs it for you. If you install addons by hand, install QuestieDB too, or the game will not load Quest Lantern.
+- With "Quests in undiscovered areas" unticked, quest givers who stand between two areas now show once you have discovered the nearest one. Nearly a quarter of them never did, including everyone in Moonglade.
 ````
 
 ### Relations
 
-Cherche QuestieDB et choisis « Optional Dependency ».
+Cherche QuestieDB et choisis « Required Dependency ».
 
 ````text
 QuestieDB

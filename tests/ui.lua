@@ -621,7 +621,7 @@ function UI.start(withQuestieDB)
     QuestMapFrame.QuestsFrame = FakeRegion()
     UI.hooks = {}
     local ns = Game.load({
-        "Locale.lua", "Points.lua", "Available.lua", "Data.lua", "MapPins.lua", "Offers.lua", "Ping.lua", "Menu.lua", "DungeonPanel.lua",
+        "Locale.lua", "Points.lua", "Available.lua", "Places.lua", "Data.lua", "MapPins.lua", "Offers.lua", "Ping.lua", "Menu.lua", "DungeonPanel.lua",
         "Settings.lua",
         "Core.lua",
     })

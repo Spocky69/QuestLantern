@@ -21,7 +21,7 @@
 The round lantern button on the map, or `/ql`, opens the menu. Ticked means shown: current quests, available quests, available quests on all maps, low-level quests, high-level quests, cloth donations, PvP quests, quests in undiscovered areas. The same options are in Esc > Options > AddOns.
 
 ### QuestieDB
-Available quests and dungeon quests need the **QuestieDB** addon, which holds the quest data. Without it, Quest Lantern still shows your current quests. You do not need Questie itself.
+Quest Lantern needs the **QuestieDB** addon, which holds the quest data: the game does not load Quest Lantern without it. The CurseForge app installs it for you. You do not need Questie itself.
 
 ### Good to know
 - The game does not say which wing of a dungeon a quest belongs to. Quest Lantern works it out from the level of the quest's targets, so a quest may sit in the wrong wing.
@@ -53,7 +53,7 @@ Available quests and dungeon quests need the **QuestieDB** addon, which holds th
 Le bouton rond à la lanterne sur la carte, ou `/ql`, ouvre le menu. Coché veut dire affiché : quêtes en cours, disponibles, disponibles sur toutes les cartes, bas niveau, haut niveau, dons d'étoffe, JcJ, en zones non découvertes. Les mêmes options sont dans Échap > Options > AddOns.
 
 ### QuestieDB
-Les quêtes à prendre et les quêtes de donjon demandent l'addon **QuestieDB**, qui contient les données des quêtes. Sans lui, Quest Lantern montre quand même vos quêtes en cours. Questie lui-même n'est pas nécessaire.
+Quest Lantern demande l'addon **QuestieDB**, qui contient les données des quêtes : sans lui, le jeu ne charge pas Quest Lantern. L'application CurseForge l'installe pour vous. Questie lui-même n'est pas nécessaire.
 
 ### Bon à savoir
 - Le jeu ne dit pas à quelle aile d'un donjon appartient une quête. Quest Lantern le déduit du niveau des cibles : une quête peut donc être rangée dans la mauvaise aile.

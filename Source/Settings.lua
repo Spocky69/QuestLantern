@@ -37,8 +37,8 @@ function ns.RegisterSettings()
     Option("enabled", T("Quêtes en cours", "Current quests"),
         T("Sur les cartes des continents et du monde.", "On the continent and world maps."))
     Option("available", T("Quêtes disponibles", "Available quests"),
-        T("Les quêtes que tu peux prendre, sur la carte de la zone. Demande l'addon QuestieDB.",
-            "Quests you can pick up, on the zone map. Needs the QuestieDB addon."))
+        T("Les quêtes que tu peux prendre, sur la carte de la zone.",
+            "Quests you can pick up, on the zone map."))
     Option("everywhere", T("Quêtes disponibles sur toutes les cartes", "Available quests on all maps"),
         T("Aussi sur les cartes des continents et du monde.", "On the continent and world maps too."))
     Option("trivial", T("Quêtes bas niveau", "Low-level quests"),

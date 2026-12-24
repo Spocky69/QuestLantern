@@ -65,8 +65,8 @@ Ce qu'elle donne : donneurs de quêtes (`startedBy`), positions des PNJ (`Npc.sp
 
 Règles :
 
-- **Ne jamais copier ses données dans l'addon.** Son LICENSE dit qu'en cas de doute, les données sont « tous droits réservés ». L'addon la déclare comme dépendance (`## OptionalDeps: QuestieDB`), et la page CurseForge la lie comme dépendance requise : l'app CurseForge l'installe toute seule.
-- Le point 1 ne dépend pas d'elle. Sans QuestieDB, les points 2 et 3 sont grisés dans le menu, et une infobulle dit pourquoi.
+- **Ne jamais copier ses données dans l'addon.** Son LICENSE dit qu'en cas de doute, les données sont « tous droits réservés ». L'addon la déclare comme dépendance obligatoire (`## Dependencies: QuestieDB`, et `required-dependencies` dans `.pkgmeta`) : l'app CurseForge l'installe avec l'addon.
+- **Obligatoire depuis la 1.1.2** (demande du 24/12 : sans elle, l'addon n'a pas de sens ; facultative avant). Sans QuestieDB, le jeu ne charge pas l'addon, quêtes en cours comprises. Reste le cas d'une QuestieDB dont la version ne convient plus (`Data.problem`) : les points 2 et 3 sont grisés dans le menu, et une infobulle dit de mettre les deux addons à jour.
 - À vérifier : les quelque 1 000 nouvelles quêtes de Forever y sont-elles ? Si non, elles n'apparaissent pas comme disponibles (elles apparaissent bien une fois prises, par le point 1).
 
 ## 5. Conception
@@ -110,6 +110,8 @@ Fait au lot 2 (`Available.lua`, `Data.lua`, `Offers.lua`).
 - **Masques de race** : les races Skyborne de Forever ont les bits 2³² et 2³³, trop grands pour `bit.band` (32 bits). Le test se fait par division.
 - **Zones** : la base range les apparitions par zone (AreaID), pas par carte. L'addon relie la zone à la carte par leur nom dans la langue du client (`C_Map.GetAreaInfo` et `C_Map.GetMapInfo`), sans les tables de Questie. Les coordonnées sont prises telles quelles, comme le fait Questie (il n'applique pas `EraToForever`).
 - **Quêtes en zones non découvertes** (case cochée par défaut ; réglage `exploredOnly`) ; décochée : pas de « ! » sous le brouillard de la carte (`C_MapExplorationInfo.GetExploredAreaIDsAtPosition`). Les six capitales, sans brouillard, sont toujours montrées, par leurs numéros (`CITIES`) : Forever ne les marque pas comme villes et `C_Map.IsCityMap` y répond non (vu en jeu le 23/12 : aucun « ! » à Hurlevent, case décochée).
+  - **Entre deux lieux** (vu en jeu le 24/12 : Rigger Gizelton, au bord du Convent de Mannoroc pourtant découvert) : le jeu ne répond « exploré » que dans le rectangle d'un lieu découvert. Ces rectangles laissent des trous, et 17 lieux ont un rectangle vide, dont tout Reflet-de-Lune et tout Shen'dralas : 397 donneurs sur 1 741, hors capitales, restaient cachés même tout découvert. Un tel point suit maintenant le lieu le plus proche, découvert si le jeu dessine son image (`C_MapExplorationInfo.GetExploredMapTextures`, reconnue par son coin). Dans le rectangle d'un lieu pas découvert, rien ne change : caché.
+  - Les lieux sont dans `Source/Places.lua`, écrit par `python -I Outils\lieux.py` d'après les tables du jeu : à relancer quand Forever change ses cartes. Le rectangle d'un lieu qui n'en a pas est deviné : le milieu de son image.
 - **Infobulle** : le nom du donneur en blanc, puis ses quêtes « [niveau] nom » avec la couleur de difficulté.
 - **Clic** : sur la carte de zone, pose le point de destination du jeu sur le donneur, suivi par la flèche du jeu. Un second clic au même endroit l'enlève. C'est ce que fait le jeu sur ses propres « ! ». Sur un continent ou le monde, le clic ouvre la carte de la zone, comme pour les quêtes en cours (23/12 ; vaut aussi pour les quêtes de donjon, qui y posaient avant un point de destination).
 - **Limites connues** :
@@ -195,7 +197,7 @@ Fait le 21/12 (`Menu.lua`, `DungeonTab.lua`, `Settings.lua`).
 
 - **Un bouton rond** dans le style du jeu, avec l'icône de l'addon. Il se range sous les boutons natifs du coin haut-droit de la carte : filtres, puis épingle, tous les 32 pixels (`AddOverlayFrames` de Blizzard). Son menu utilise le système de menus du jeu (`MenuUtil`) :
   - Quêtes en cours (continents et monde)
-  - Quêtes disponibles ; sans QuestieDB, l'entrée est grisée et son infobulle dit d'installer QuestieDB
+  - Quêtes disponibles ; si la version de QuestieDB ne convient pas, l'entrée est grisée et son infobulle dit de mettre les deux addons à jour
   - Quêtes disponibles sur toutes les cartes ; grisée si les quêtes disponibles sont coupées
   - Quêtes bas niveau (pour la zone comme pour les donjons)
   - Quêtes haut niveau (de même)
@@ -243,7 +245,7 @@ Fait le 21/12 (`Menu.lua`, `DungeonTab.lua`, `Settings.lua`).
 Comme Track Keeper :
 
 - `Source/` : le `.toc` (interface 16001), le Lua et `Icon.tga` ;
-- `Outils/` : icône et images CurseForge ;
+- `Outils/` : icône et images CurseForge, table des lieux (`lieux.py`) ;
 - `Publication/` : zip et captures ;
 - un dépôt git à part ;
 - `install.cmd`, qui fait une jonction dans le dossier AddOns du jeu.
@@ -268,3 +270,5 @@ Tests hors du jeu avec lupa, comme Forever Auction : `python -I Outils\lua_test.
 | 5 | Version 1.0.1 : quêtes sans condition connue cachées, quêtes en plusieurs exemplaires réunies | **Publiée le 23/12** par le tag 1.0.1 ; quêtes de Cabestan à revoir en jeu |
 | 6 | Version 1.1.0 : « Une triste fin » de nouveau montrée ; options « Quêtes disponibles sur toutes les cartes » et « Quêtes haut niveau » | **Écrit le 23/12** (141 tests hors du jeu, mesuré sur la vraie QuestieDB) ; validé par l'utilisateur et **publié le 23/12** par le tag 1.1.0 |
 | 7 | Version 1.1.1 : quêtes des six capitales montrées même sans les zones non découvertes | **Publié le 23/12** par le tag 1.1.1 (141 tests hors du jeu) ; à revoir en jeu |
+| 8 | Version 1.1.2 : QuestieDB obligatoire | **Publié le 24/12** par le tag 1.1.2 ; texte de la page CurseForge à recoller à la main |
+| 9 | Version 1.1.2 aussi : sans les zones non découvertes, un donneur entre deux lieux suit le plus proche | **Publié le 24/12** avec le lot 8 (147 tests hors du jeu, mesuré sur les vrais donneurs), après l'essai en jeu de l'utilisateur |

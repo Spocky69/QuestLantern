@@ -1,8 +1,8 @@
 -- Data.lua : les quêtes disponibles, lues dans QuestieDB.
 --
 -- QuestieDB est la base de Questie publiée à part (CurseForge), qui marche
--- sans Questie. L'addon s'en sert comme dépendance facultative et n'en copie
--- rien : sans elle, seules les quêtes en cours sont montrées.
+-- sans Questie. L'addon s'en sert comme dépendance obligatoire et n'en copie
+-- rien : sans elle, le jeu ne charge pas l'addon.
 --
 -- Après la connexion, l'addon lit la base peu à peu (quelques centaines de
 -- quêtes par image) et range :
@@ -25,7 +25,7 @@ local Available, Points = ns.Available, ns.Points
 local Data = {}
 ns.Data = Data
 
-local ipairs, pairs, pcall, sort, abs = ipairs, pairs, pcall, table.sort, math.abs
+local ipairs, pairs, pcall, sort, abs, max = ipairs, pairs, pcall, table.sort, math.abs, math.max
 
 local CONTRACT = 6 -- version de l'API de QuestieDB pour laquelle l'addon est écrit
 local BATCH = 200 -- quêtes lues par image pendant la construction de l'index
@@ -44,8 +44,8 @@ local CLOTH = { [2589] = true, [2592] = true, [4306] = true, [4338] = true, [140
 -- ---------------------------------------------------------------------------
 -- QuestieDB
 
--- La bibliothèque, ou nil si QuestieDB manque ou ne convient pas
--- (Data.problem dit alors pourquoi).
+-- La bibliothèque. Le toc impose QuestieDB, mais sa version peut ne plus
+-- convenir : nil alors, et Data.problem dit pourquoi.
 function Data.Lib()
     if Data.lib == nil then
         Data.lib = false
@@ -481,7 +481,7 @@ local function IndexQuest(build, questID)
     end
 end
 
--- Commence l'index ; false si QuestieDB manque ou s'il est déjà fait.
+-- Commence l'index ; false si QuestieDB ne convient pas ou s'il est déjà fait.
 function Data.StartIndex()
     local lib = Data.Lib()
     if not lib or Data.index or Data.build then
@@ -1271,17 +1271,77 @@ end
 -- (C_Map.IsCityMap y répond non, tables du jeu 1.60.2).
 local CITIES = { [1453] = true, [1454] = true, [1455] = true, [1456] = true, [1457] = true, [1458] = true }
 
--- Ce point de la carte est-il dévoilé (plus sous le brouillard) ? Les villes
--- n'ont pas de brouillard, et le jeu n'y dit rien d'exploré : toujours.
-function Data.IsExplored(uiMapID, x, y)
-    if not (C_MapExplorationInfo and C_MapExplorationInfo.GetExploredAreaIDsAtPosition) then
-        return true
-    end
-    if CITIES[uiMapID] then
-        return true
-    end
+-- Taille d'une carte de zone, en points : l'unité de ns.Places (Places.lua).
+local MAP_WIDTH, MAP_HEIGHT = 1002, 668
+
+-- Le jeu dit-il ce point exploré ? Seulement dans le rectangle d'un lieu
+-- découvert : entre deux lieux, il ne dit rien.
+local function InExploredArea(uiMapID, x, y)
     local areas = C_MapExplorationInfo.GetExploredAreaIDsAtPosition(uiMapID, CreateVector2D(x, y))
     return areas ~= nil and #areas > 0
+end
+
+-- Le lieu de la carte le plus proche de ce point, celui où il est s'il est
+-- dans un rectangle. nil pour une carte que la table ne connaît pas.
+local function NearestPlace(uiMapID, x, y)
+    x, y = x * MAP_WIDTH, y * MAP_HEIGHT
+    local nearest, best
+    for _, place in ipairs(ns.Places[uiMapID] or {}) do
+        local dx = max(place[1] - x, 0, x - place[2])
+        local dy = max(place[3] - y, 0, y - place[4])
+        local distance = dx * dx + dy * dy
+        if not best or distance < best then
+            nearest, best = place, distance
+        end
+    end
+    return nearest
+end
+
+-- Le coin de l'image d'un lieu, qui le distingue des autres sur sa carte.
+local function Corner(x, y)
+    return x .. ":" .. y
+end
+
+-- Les lieux dévoilés d'une carte : ceux dont le jeu dessine l'image.
+local function ShownPlaces(uiMapID)
+    local shown = {}
+    if C_MapExplorationInfo.GetExploredMapTextures then
+        for _, image in ipairs(C_MapExplorationInfo.GetExploredMapTextures(uiMapID) or {}) do
+            shown[Corner(image.offsetX, image.offsetY)] = true
+        end
+    end
+    return shown
+end
+
+-- Rend la fonction (carte de zone, x, y) → ce point est-il dévoilé (plus sous
+-- le brouillard) ? Entre deux lieux, comme le plus proche : le quart des
+-- donneurs y sont (Rigger Gizelton, au bord du Convent de Mannoroc). Les villes
+-- n'ont pas de brouillard, et le jeu n'y dit rien d'exploré : toujours.
+local function Explorer()
+    if not (C_MapExplorationInfo and C_MapExplorationInfo.GetExploredAreaIDsAtPosition) then
+        return function()
+            return true
+        end
+    end
+    local shownOf = {} -- lue une fois par carte
+    return function(uiMapID, x, y)
+        if CITIES[uiMapID] or InExploredArea(uiMapID, x, y) then
+            return true
+        end
+        local place = NearestPlace(uiMapID, x, y)
+        if not place then
+            return false
+        end
+        if not place[5] then -- sans image : on demande au jeu, au milieu du lieu
+            return InExploredArea(uiMapID, (place[1] + place[2]) / 2 / MAP_WIDTH, (place[3] + place[4]) / 2 / MAP_HEIGHT)
+        end
+        local shown = shownOf[uiMapID]
+        if not shown then
+            shown = ShownPlaces(uiMapID)
+            shownOf[uiMapID] = shown
+        end
+        return shown[Corner(place[5], place[6])] == true
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -1363,6 +1423,7 @@ function Data.OffersOnMap(uiMapID, options)
         return result
     end
     local InArea = Placer(uiMapID)
+    local IsExplored = Explorer()
     -- Le jeu ne montre ses « ! » que sur les cartes de zone : ailleurs, rien
     -- à ne pas doubler.
     local Verdict = Verdicts(lib, Data.Player(lib), options, isZone and ShownByTheGame(uiMapID) or nil)
@@ -1375,7 +1436,7 @@ function Data.OffersOnMap(uiMapID, options)
                 for _, coord in ipairs((entity.spawns(starterID) or {})[areaID] or {}) do
                     if ValidCoord(coord) then
                         local x, y, zoneID = InArea(areaID, coord[1], coord[2])
-                        if not options.exploredOnly or Data.IsExplored(zoneID, coord[1] / 100, coord[2] / 100) then
+                        if not options.exploredOnly or IsExplored(zoneID, coord[1] / 100, coord[2] / 100) then
                             result[#result + 1] = Offer(questID, verdict, kind, starterID, x, y, zoneID)
                         end
                     end
