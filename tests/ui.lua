@@ -409,6 +409,27 @@ end
 function GameTooltip:Hide()
     self.shown = false
 end
+
+-- Infobulles d'objet : UI.itemTooltip(objet) la remplit comme le jeu, puis
+-- appelle les addons, et rend ses lignes.
+Enum.TooltipDataType = { Item = 0 }
+Enum.TooltipDataLineType = { QuestObjective = 8, QuestTitle = 17 }
+local itemCalls = {}
+TooltipDataProcessor = {
+    AddTooltipPostCall = function(tooltipType, fn)
+        if tooltipType == Enum.TooltipDataType.Item then
+            itemCalls[#itemCalls + 1] = fn
+        end
+    end,
+}
+function UI.itemTooltip(itemID, dataLines, tooltip)
+    tooltip = tooltip or GameTooltip
+    tooltip.lines, tooltip.colors, tooltip.rgb = {}, {}, {}
+    local last = itemCalls[#itemCalls] -- celui du dernier addon chargé
+    last(tooltip, { id = itemID, lines = dataLines or {} })
+    return tooltip.lines
+end
+
 function GameTooltip_SetTitle(tooltip, text)
     tooltip:SetText(text)
 end
@@ -622,6 +643,7 @@ function UI.start(withQuestieDB)
     UI.hooks = {}
     local ns = Game.load({
         "Locale.lua", "Points.lua", "Available.lua", "Places.lua", "Data.lua", "MapPins.lua", "Offers.lua", "Ping.lua", "Menu.lua", "DungeonPanel.lua",
+        "Items.lua", "ItemTooltip.lua",
         "Settings.lua",
         "Core.lua",
     })

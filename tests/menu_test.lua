@@ -58,6 +58,8 @@ test("menu, QuestieDB inutilisable : ce qui en dépend est grisé, avec la raiso
         "checkbox:Quêtes en zones non découvertes",
         "button:Quêtes de donjon…",
         "divider:nil",
+        "checkbox:Quêtes dans l'infobulle des objets",
+        "divider:nil",
         "button:Options…",
     }, " | "))
     expectEqual(entries[2].isSelected(), true, "quêtes en cours cochées")
@@ -142,7 +144,7 @@ test("options : les mêmes cases dans Options > AddOns", function()
         names[i] = setting.variable
     end
     expectEqual(table.concat(names, ","),
-        "QuestLantern_enabled,QuestLantern_available,QuestLantern_everywhere,QuestLantern_trivial,QuestLantern_high,QuestLantern_hideCloth,QuestLantern_hidePvP,QuestLantern_exploredOnly")
+        "QuestLantern_enabled,QuestLantern_available,QuestLantern_everywhere,QuestLantern_trivial,QuestLantern_high,QuestLantern_hideCloth,QuestLantern_hidePvP,QuestLantern_exploredOnly,QuestLantern_itemQuests")
     local enabled = UI.settings.byVariable.QuestLantern_enabled
     expectEqual(enabled:GetValue(), true)
     enabled:SetValue(false)

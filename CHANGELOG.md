@@ -1,5 +1,10 @@
 # Quest Lantern
 
+## 1.2.0
+
+- Item tooltips tell which quest an item is for: your progress if the quest is in your log, whether you have yet to pick it up, or that no quest needs the item anymore. Option "Quests in item tooltips", on by default.
+- The tooltip of a "!" says when the quest giver is on the move (caravans, messengers, town criers): the "!" only marks one point of their route.
+
 ## 1.1.2
 
 - QuestieDB is now required: without its quest data, most of the addon had nothing to show. The CurseForge app installs it for you. If you install addons by hand, install QuestieDB too, or the game will not load Quest Lantern.

@@ -139,6 +139,9 @@ function QuestLanternOfferPinMixin:OnMouseEnter()
         if key ~= giver then
             giver = key
             local name = Data.StarterName(offer.kind, offer.starterID) or ""
+            if Data.Roams(offer.kind, offer.starterID) then
+                name = name .. T(" |cff808080(se déplace)|r", " |cff808080(on the move)|r")
+            end
             if i == 1 then
                 GameTooltip:SetText(name, 1, 1, 1)
             else

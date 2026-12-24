@@ -98,21 +98,28 @@ function Available.LacksCondition(quest, questID)
     return true
 end
 
+-- La race et la classe du personnage conviennent-elles à la quête ?
+function Available.FitsRaceAndClass(quest, player)
+    return MaskAllows(quest("requiredRaces"), player.raceMask) and MaskAllows(quest("requiredClasses"), player.classMask)
+end
+
+-- Quête qui revient : d'un événement, ou de chaque jour, semaine ou mois.
+function Available.IsPeriodic(quest)
+    local sort = quest("zoneOrSort")
+    if sort and EVENT_SORTS[sort] then
+        return true
+    end
+    local flags = quest("questFlags")
+    return HasBit(flags, DAILY) or HasBit(flags, WEEKLY) or HasBit(flags, MONTHLY)
+end
+
 -- Ce qui ne change pas pour un personnage : on l'écarte dès l'index
 -- (Data.lua), pour ne garder que les quêtes qui peuvent un jour lui servir.
 function Available.FitsCharacter(quest, player, questID)
-    local sort = quest("zoneOrSort")
-    if sort and EVENT_SORTS[sort] then
+    if Available.IsPeriodic(quest) or Available.LacksCondition(quest, questID) then
         return false
     end
-    local flags = quest("questFlags")
-    if HasBit(flags, DAILY) or HasBit(flags, WEEKLY) or HasBit(flags, MONTHLY) then
-        return false
-    end
-    if Available.LacksCondition(quest, questID) then
-        return false
-    end
-    return MaskAllows(quest("requiredRaces"), player.raceMask) and MaskAllows(quest("requiredClasses"), player.classMask)
+    return Available.FitsRaceAndClass(quest, player)
 end
 
 -- La quête peut-elle être prise maintenant ? (ce qui change en jouant)

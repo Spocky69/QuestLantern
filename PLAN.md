@@ -113,6 +113,7 @@ Fait au lot 2 (`Available.lua`, `Data.lua`, `Offers.lua`).
   - **Entre deux lieux** (vu en jeu le 24/12 : Rigger Gizelton, au bord du Convent de Mannoroc pourtant découvert) : le jeu ne répond « exploré » que dans le rectangle d'un lieu découvert. Ces rectangles laissent des trous, et 17 lieux ont un rectangle vide, dont tout Reflet-de-Lune et tout Shen'dralas : 397 donneurs sur 1 741, hors capitales, restaient cachés même tout découvert. Un tel point suit maintenant le lieu le plus proche, découvert si le jeu dessine son image (`C_MapExplorationInfo.GetExploredMapTextures`, reconnue par son coin). Dans le rectangle d'un lieu pas découvert, rien ne change : caché.
   - Les lieux sont dans `Source/Places.lua`, écrit par `python -I Outils\lieux.py` d'après les tables du jeu : à relancer quand Forever change ses cartes. Le rectangle d'un lieu qui n'en a pas est deviné : le milieu de son image.
 - **Infobulle** : le nom du donneur en blanc, puis ses quêtes « [niveau] nom » avec la couleur de difficulté.
+  - **« (se déplace) »** après le nom d'un donneur qui voyage (demande du 24/12 : Cork Gizelton, introuvable à l'endroit marqué, marche avec sa caravane). `Data.Roams` : son trajet dans QuestieDB (`Npc.waypoints`) couvre plus de 5 % de la carte. 32 donneurs : caravane de Gizelton, messagers, crieurs, Rexxar…
 - **Clic** : sur la carte de zone, pose le point de destination du jeu sur le donneur, suivi par la flèche du jeu. Un second clic au même endroit l'enlève. C'est ce que fait le jeu sur ses propres « ! ». Sur un continent ou le monde, le clic ouvre la carte de la zone, comme pour les quêtes en cours (23/12 ; vaut aussi pour les quêtes de donjon, qui y posaient avant un point de destination).
 - **Limites connues** :
   - **quêtes de la Saison de la découverte** (vu en jeu le 22/12 : Alonso, en Orneval) : QuestieDB en garde, absentes de Forever. L'addon les écarte par leurs numéros (`OTHER_SEASON`, relevés sur QuestieDB 1.1.16 : des numéros de 78000 à 83999 dont le nom n'est pas traduit, moins deux livres de la bibliothèque de Hurlevent, 79953 et 81951). D'abord fait en comparant les noms dans le jeu, ce qui ne marchait pas en anglais ;
@@ -205,6 +206,7 @@ Fait le 21/12 (`Menu.lua`, `DungeonTab.lua`, `Settings.lua`).
   - Quêtes en zones non découvertes ; grisée si les quêtes disponibles sont coupées
   - **Coché = montré**, partout (demande du 22/12 : « Masquer… » et « Seulement… » disaient l'inverse des autres). Les réglages enregistrés gardent leur nom et leur sens (`hideCloth`, `hidePvP`, `exploredOnly`), seule la case est inversée
   - Quêtes de donjon… : ouvre la carte et le volet des donjons
+  - Quêtes dans l'infobulle des objets (5.6), entre deux traits : la seule case qui ne parle pas de la carte
   - Options… : ouvre la page de l'addon dans les options du jeu
 - **Volet des donjons** (refait le 21/12 après le premier essai en jeu : pas d'icônes sur le bord droit, un volet qui s'ajoute à droite, un bouton dans la barre de titre) :
   - **Le bouton** : le tourbillon des donjons, dans la barre de titre de la carte. Il est à gauche de l'icône de Forever Auction, elle-même posée à gauche du bouton agrandir ; à gauche du bouton agrandir si Forever Auction n'est pas chargé. Il est replacé à chaque ouverture de la carte, comme le fait Forever Auction. Un clic ouvre ou ferme le volet ; Maj+clic le remet contre la carte.
@@ -231,8 +233,19 @@ Fait le 21/12 (`Menu.lua`, `DungeonTab.lua`, `Settings.lua`).
 - **Page Options > AddOns > Quest Lantern** : les mêmes cases que le menu, en réglages « proxy » du jeu (`Settings.RegisterProxySetting`). Le menu prévient la page quand il change une case (`Settings.NotifyUpdate`).
 - Rien sur la minicarte, pas de traqueur, pas de message dans le chat.
 - `/ql` ouvre le même menu sous la souris. `/ql info` donne l'état de l'addon pour un rapport : QuestieDB, avancement de la lecture, zones reliées, donjons par source et quêtes disponibles de la carte ouverte.
-- Réglages du compte (`QuestLanternDB` : `enabled`, `available`, `everywhere`, `exploredOnly`, `trivial`, `high`, `hideCloth`, `hidePvP`, `panelShown`, `panelTab`, `panelOffset`, `showLowDungeons`) ; quêtes de donjon choisies par personnage (`QuestLanternCharDB.quests`).
+- Réglages du compte (`QuestLanternDB` : `enabled`, `available`, `everywhere`, `exploredOnly`, `trivial`, `high`, `hideCloth`, `hidePvP`, `itemQuests`, `panelShown`, `panelTab`, `panelOffset`, `showLowDungeons`) ; quêtes de donjon choisies par personnage (`QuestLanternCharDB.quests`).
 - Textes en français et en anglais, comme Track Keeper (`T(fr, en)`).
+
+### 5.6 Quêtes d'un objet dans son infobulle
+
+Demande du 24/12 : « voir dans l'infobulle à quelle quête fait référence un objet, si on a toujours la quête ou si l'objet est toujours utile ». Case `itemQuests`, cochée par défaut. `Items.lua` choisit les quêtes, `ItemTooltip.lua` écrit les lignes.
+
+- **Liens** (`Data.items`, rempli avec l'index) : objets à rapporter (`objectives[3]`), donnés par la quête (`sourceItemId`), utiles en route (`requiredSourceItems`), qui la commencent (`startedBy[3]`). 4 082 objets. Le champ `relatedQuests` des objets est presque vide : inutilisable.
+- **Lignes**, avec les états et les icônes du volet des donjons (`Data.StatusReader`) : dans le journal, le compte de l'objet (`C_QuestLog.GetQuestObjectives`) ; sinon « (pas encore prise) », « (niveau N requis) » ou « (ne se prend plus) » ; faite, une coche. Une quête en plusieurs exemplaires du même nom n'a qu'une ligne, la plus utile.
+- **« Ne sert plus à aucune quête »** : seulement pour un objet de quête (classe 12, ou donné par une quête, ou qui en commence une), quand toutes ses quêtes sont faites ou fermées. Jamais si l'une d'elles revient (événement, journalière), est cachée par une option ou n'a pas de condition connue. L'addon ne dit jamais de jeter l'objet.
+- **Objet ordinaire** (perle, étoffe) : les quêtes du journal et celles à prendre, sauf les grises. Au-delà de trois quêtes liées, seulement celles du journal.
+- **Rien en double** : si le jeu écrit déjà les quêtes du journal dans l'infobulle, l'addon ne les répète pas. Questie et Naowh peuvent, eux, ajouter les leurs.
+- **Limite** : environ 700 objets de classe Quête n'ont aucun lien dans QuestieDB ; pas de ligne.
 
 ## 6. Pièges connus
 
@@ -272,3 +285,4 @@ Tests hors du jeu avec lupa, comme Forever Auction : `python -I Outils\lua_test.
 | 7 | Version 1.1.1 : quêtes des six capitales montrées même sans les zones non découvertes | **Publié le 23/12** par le tag 1.1.1 (141 tests hors du jeu) ; à revoir en jeu |
 | 8 | Version 1.1.2 : QuestieDB obligatoire | **Publié le 24/12** par le tag 1.1.2 ; texte de la page CurseForge à recoller à la main |
 | 9 | Version 1.1.2 aussi : sans les zones non découvertes, un donneur entre deux lieux suit le plus proche | **Publié le 24/12** avec le lot 8 (147 tests hors du jeu, mesuré sur les vrais donneurs), après l'essai en jeu de l'utilisateur |
+| 10 | Version 1.2.0 : quêtes d'un objet dans son infobulle (5.6), donneurs qui se déplacent (5.2) | **Publié le 24/12** par le tag 1.2.0 (166 tests hors du jeu, essayé sur la vraie QuestieDB et en jeu) ; texte de la page CurseForge à recoller à la main |

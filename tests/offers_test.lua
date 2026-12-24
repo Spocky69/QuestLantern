@@ -78,6 +78,27 @@ test("même donneur : un seul « ! » avec le nombre ; l'infobulle par donneur",
     expectEqual(lines[4], "Clic : point de destination")
 end)
 
+test("donneur qui voyage : l'infobulle le dit ; pas pour quelques pas", function()
+    local _, map = Start(function()
+        Npc(1, { name = "Cork", spawns = { [AREA_ELWYNN] = { { 20, 20 } } },
+            waypoints = { [AREA_ELWYNN] = { { { 20, 20 }, { 21, 40 }, { 22, 60 } } } } })
+        Npc(2, { name = "Garde", spawns = { [AREA_ELWYNN] = { { 80, 80 } } },
+            waypoints = { [AREA_ELWYNN] = { { { 80, 80 }, { 83, 82 } } } } })
+        Quest(100, { name = "Gardes du corps", questLevel = 8, startedBy = { { 1 } } })
+        Quest(101, { name = "La ronde", questLevel = 9, startedBy = { { 2 } } })
+    end)
+    local pins = Offers(map)
+    expectEqual(#pins, 2)
+    local titles = {}
+    for i, pin in ipairs(pins) do
+        pin:OnMouseEnter()
+        titles[i] = GameTooltip.lines[1]
+    end
+    table.sort(titles)
+    expectEqual(titles[1], "Cork |cff808080(se déplace)|r")
+    expectEqual(titles[2], "Garde")
+end)
+
 test("quête répétable : le « ! » bleu du jeu", function()
     local _, map = Start(function()
         Npc(1, { spawns = { [AREA_ELWYNN] = { { 50, 50 } } } })

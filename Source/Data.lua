@@ -25,10 +25,11 @@ local Available, Points = ns.Available, ns.Points
 local Data = {}
 ns.Data = Data
 
-local ipairs, pairs, pcall, sort, abs, max = ipairs, pairs, pcall, table.sort, math.abs, math.max
+local ipairs, pairs, pcall, sort, abs, min, max = ipairs, pairs, pcall, table.sort, math.abs, math.min, math.max
 
+local ROAMS_FROM = 5 -- un donneur se déplace si son trajet couvre plus de 5 % de la carte
 local CONTRACT = 6 -- version de l'API de QuestieDB pour laquelle l'addon est écrit
-local BATCH = 200 -- quêtes lues par image pendant la construction de l'index
+local BATCH = 120 -- quêtes lues par image pendant la construction de l'index (une dizaine de ms)
 local NPC, OBJECT = 1, 2
 local WORLD_MAP = 947 -- Azeroth, si le jeu ne donne pas sa carte du monde
 local DUNGEON_ATLAS = "Dungeon" -- tourbillon bleu des entrées de donjon, si l'entrée ne le dit pas
@@ -80,6 +81,35 @@ function Data.StarterName(kind, starterID)
     local lib = Data.Lib()
     local entity = lib and (kind == NPC and lib.Npc or lib.Object)
     return entity and entity.name(starterID)
+end
+
+local roams = {}
+
+-- Ce donneur voyage-t-il ? Un messager, un crieur, une caravane : son « ! »
+-- n'est qu'un point de son trajet (demande du 24/12 : Cork Gizelton,
+-- introuvable à l'endroit marqué).
+function Data.Roams(kind, starterID)
+    local lib = Data.Lib()
+    if not lib or kind ~= NPC then
+        return false
+    end
+    if roams[starterID] == nil then
+        roams[starterID] = false
+        local ok, waypoints = pcall(lib.Npc.waypoints, starterID)
+        for _, paths in pairs(ok and waypoints or {}) do
+            for _, path in ipairs(paths) do
+                local left, right, top, bottom = 100, 0, 100, 0
+                for _, point in ipairs(path) do
+                    left, right = min(left, point[1]), max(right, point[1])
+                    top, bottom = min(top, point[2]), max(bottom, point[2])
+                end
+                if right - left > ROAMS_FROM or bottom - top > ROAMS_FROM then
+                    roams[starterID] = true
+                end
+            end
+        end
+    end
+    return roams[starterID]
 end
 
 -- ---------------------------------------------------------------------------
@@ -384,6 +414,24 @@ local function Friendly(lib, kind, starterID, faction)
     return (faction == "Alliance" and friendly == "A") or (faction == "Horde" and friendly == "H")
 end
 
+-- Quelqu'un ou quelque chose peut-il donner cette quête au personnage ? nil si
+-- la base ne dit pas qui la donne.
+function Data.HasGiverFor(questID, faction)
+    local lib = Data.Lib()
+    local startedBy = lib.Quest.startedBy(questID) or {}
+    if #(startedBy[2] or {}) > 0 or #(startedBy[3] or {}) > 0 then
+        return true -- un objet du décor, ou un objet du sac
+    end
+    local answer
+    for _, starterID in ipairs(startedBy[1] or {}) do
+        if Friendly(lib, NPC, starterID, faction) then
+            return true
+        end
+        answer = false
+    end
+    return answer
+end
+
 local function AddStarters(build, questID, kind, starters)
     local lib, index = build.lib, build.index
     local entity = kind == NPC and lib.Npc or lib.Object
@@ -448,6 +496,43 @@ local function IsOtherSeason(questID)
     return false
 end
 
+local function LinkItem(build, itemID, questID, own)
+    if type(itemID) ~= "number" or itemID <= 0 then
+        return
+    end
+    local quests = build.items[itemID]
+    if not quests then
+        quests = {}
+        build.items[itemID] = quests
+    end
+    if quests[#quests] ~= questID then -- une quête lit ses objets à la suite
+        quests[#quests + 1] = questID
+    end
+    build.questItems[itemID] = build.questItems[itemID] or own
+end
+
+-- Les objets de la quête (Items.lua) : à rapporter, donnés par le donneur,
+-- utiles en route, ou qui la commencent. Pour toutes les quêtes, même celles
+-- que le personnage ne peut pas prendre : il peut en avoir une dans son
+-- journal que l'addon écarte (journalière, événement). own : l'objet n'existe
+-- que pour la quête.
+local function IndexItems(build, questID)
+    if IsOtherSeason(questID) then
+        return
+    end
+    local Quest = build.lib.Quest
+    for _, objective in ipairs((Quest.objectives(questID) or {})[3] or {}) do
+        LinkItem(build, objective[1], questID, false)
+    end
+    LinkItem(build, Quest.sourceItemId(questID), questID, true)
+    for _, itemID in ipairs(Quest.requiredSourceItems(questID) or {}) do
+        LinkItem(build, itemID, questID, false)
+    end
+    for _, itemID in ipairs((Quest.startedBy(questID) or {})[3] or {}) do
+        LinkItem(build, itemID, questID, true)
+    end
+end
+
 local function IndexQuest(build, questID)
     local lib = build.lib
     if IsOtherSeason(questID) then
@@ -502,6 +587,8 @@ function Data.StartIndex()
         pvp = {},
         stats = { groupfinder = 0, entrances = 0, maps = 0, areas = 0, battlegrounds = 0, raids = 0 },
         cloth = {},
+        items = {}, -- objet → { quête, ... }
+        questItems = {}, -- objets donnés par une quête, ou qui en commencent une
     }
     FindDungeons(build)
     Data.build = build
@@ -1089,11 +1176,13 @@ function Data.BuildStep(count)
     local ids, last = build.ids, math.min(#build.ids, build.position + count - 1)
     for i = build.position, last do
         pcall(IndexQuest, build, ids[i])
+        pcall(IndexItems, build, ids[i])
     end
     build.position = last + 1
     if build.position > #ids then
         Data.dungeons, Data.dungeonStats = FinishDungeons(build), build.stats
         Data.dungeonOf, Data.cloth, Data.pvp, Data.twins = build.dungeonOf, build.cloth, build.pvp, build.twins
+        Data.items, Data.questItems = build.items, build.questItems
         Data.index, Data.build = build.index, nil
         return true
     end
@@ -1601,7 +1690,8 @@ end
 -- ---------------------------------------------------------------------------
 -- Onglet Donjons : état de chaque quête, donneur
 
--- Une fonction questID → état, raison, valeur, pour la liste de l'onglet :
+-- Une fonction questID → état, raison, valeur, pour la liste de l'onglet et
+-- l'infobulle des objets ; puis le personnage lu pour l'occasion :
 --   "done"      faite
 --   "complete"  dans le journal, à rendre
 --   "active"    dans le journal
@@ -1644,7 +1734,7 @@ function Data.StatusReader()
             end
         end
         return status, reason, value
-    end
+    end, player
 end
 
 -- Le premier donneur de la quête et où il est : nom, lieu, dans une instance ?

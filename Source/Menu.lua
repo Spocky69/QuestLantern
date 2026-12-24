@@ -26,6 +26,7 @@ function ns.SetOption(key, value)
         Data.BuildIndex(OnIndexReady)
     end
     ns.NotifySetting(key)
+    ns.ForgetItemLines()
     ns.RefreshAll()
 end
 
@@ -141,6 +142,16 @@ function ns.MenuGenerator(_, root)
     fog:SetEnabled(zoneOptions)
 
     AddDungeons(root, hasData)
+
+    -- À part : la seule case qui ne parle pas de la carte.
+    root:CreateDivider()
+    local items = root:CreateCheckbox(T("Quêtes dans l'infobulle des objets", "Quests in item tooltips"), function()
+        return hasData and ns.db.itemQuests
+    end, Toggle("itemQuests"))
+    items:SetTooltip(Tooltip(T(
+        "À quelle quête sert un objet, où tu en es, et s'il ne sert plus à aucune.",
+        "Which quest an item is for, your progress, and whether no quest needs it anymore.")))
+    items:SetEnabled(hasData)
 
     root:CreateDivider()
     root:CreateButton(T("Options…", "Options…"), function()

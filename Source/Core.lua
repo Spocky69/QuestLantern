@@ -13,6 +13,7 @@ ns.DEFAULTS = {
     high = false, -- y compris les quêtes de trop haut niveau
     hideCloth = false, -- sans les dons d'étoffe
     hidePvP = false, -- sans les quêtes JcJ (champs de bataille, arènes)
+    itemQuests = true, -- les quêtes d'un objet dans son infobulle
     panelShown = false, -- volet des donjons ouvert avec la carte
     panelTab = 1, -- 1 Donjons, 2 Raids
     showLowDungeons = false, -- volet : aussi les donjons gris pour le personnage

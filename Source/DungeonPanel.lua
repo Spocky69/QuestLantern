@@ -237,7 +237,7 @@ local function DungeonMark(questID)
     end
     return " " .. CreateAtlasMarkup(dungeon.atlas or "Dungeon", 14, 14)
 end
-Panel.DungeonMark = DungeonMark
+Panel.QuestTitle, Panel.DungeonMark = QuestTitle, DungeonMark
 
 -- Le titre d'une ligne : l'étape où on en est, ou qu'on doit prendre
 -- (demande du 21/12 : toujours son nom), puis « (étape / étapes) ».
@@ -288,6 +288,7 @@ local function StatusMarkup(status, reason)
     end
     return "|T" .. icon.texture .. ":14:14|t"
 end
+Panel.TitleColor, Panel.StatusMarkup = TitleColor, StatusMarkup
 
 local DISC_ATLAS = "UI-QuestPoi-QuestNumber" -- pastille des quêtes du journal
 

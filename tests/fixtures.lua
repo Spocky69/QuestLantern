@@ -61,7 +61,7 @@ local RECTS = {
 
 function World.reset()
     World.questsOn, World.complete, World.logIndex, World.noData, World.waypoints = {}, {}, {}, {}, {}
-    World.titles, World.objectives = {}, {}
+    World.titles, World.objectives, World.questObjectives = {}, {}, {}
     World.superTracked, World.cvarPOI = 0, true
     -- Le personnage : humain guerrier de l'Alliance, niveau 10.
     World.player = { level = 10, raceID = 1, classID = 1, faction = "Alliance", completed = {}, log = {}, skills = {} }
@@ -199,6 +199,12 @@ end
 function GetQuestLogLeaderBoard(i, index)
     local objective = World.objectives[index][i]
     return objective[1], "monster", objective[2]
+end
+
+-- Les mêmes, par quête : World.questObjectives[quête] = { { type, text,
+-- numFulfilled, numRequired }, ... }
+function C_QuestLog.GetQuestObjectives(questID)
+    return World.questObjectives[questID]
 end
 
 C_SuperTrack = {}

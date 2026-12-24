@@ -55,6 +55,9 @@ function ns.RegisterSettings()
     Option("exploredOnly", T("Quêtes en zones non découvertes", "Quests in undiscovered areas"),
         T("Les quêtes disponibles là où la carte est encore cachée. Les villes sont toujours montrées.",
         "Available quests where the map is still hidden. Cities are always shown."), true)
+    Option("itemQuests", T("Quêtes dans l'infobulle des objets", "Quests in item tooltips"),
+        T("À quelle quête sert un objet, où tu en es, et s'il ne sert plus à aucune.",
+            "Which quest an item is for, your progress, and whether no quest needs it anymore."))
 
     Settings.RegisterAddOnCategory(category)
 end
