@@ -149,8 +149,8 @@ function ns.MenuGenerator(_, root)
         return hasData and ns.db.itemQuests
     end, Toggle("itemQuests"))
     items:SetTooltip(Tooltip(T(
-        "À quelle quête sert un objet, où tu en es, et s'il ne sert plus à aucune.",
-        "Which quest an item is for, your progress, and whether no quest needs it anymore.")))
+        "À quelle quête sert un objet de quête, où tu en es, et s'il ne sert plus à aucune.",
+        "Which quest a quest item is for, your progress, and whether no quest needs it anymore.")))
     items:SetEnabled(hasData)
 
     root:CreateDivider()

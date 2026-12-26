@@ -1,5 +1,9 @@
 # Quest Lantern
 
+## 1.2.1
+
+- Item tooltips now show quests for quest items only. Everyday items that a quest happens to ask for (cloth, pearls, potions, gear...) keep their normal tooltip.
+
 ## 1.2.0
 
 - Item tooltips tell which quest an item is for: your progress if the quest is in your log, whether you have yet to pick it up, or that no quest needs the item anymore. Option "Quests in item tooltips", on by default.

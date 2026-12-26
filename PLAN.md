@@ -236,14 +236,15 @@ Fait le 21/12 (`Menu.lua`, `DungeonTab.lua`, `Settings.lua`).
 - Réglages du compte (`QuestLanternDB` : `enabled`, `available`, `everywhere`, `exploredOnly`, `trivial`, `high`, `hideCloth`, `hidePvP`, `itemQuests`, `panelShown`, `panelTab`, `panelOffset`, `showLowDungeons`) ; quêtes de donjon choisies par personnage (`QuestLanternCharDB.quests`).
 - Textes en français et en anglais, comme Track Keeper (`T(fr, en)`).
 
-### 5.6 Quêtes d'un objet dans son infobulle
+### 5.6 Quêtes d'un objet de quête dans son infobulle
 
 Demande du 24/12 : « voir dans l'infobulle à quelle quête fait référence un objet, si on a toujours la quête ou si l'objet est toujours utile ». Case `itemQuests`, cochée par défaut. `Items.lua` choisit les quêtes, `ItemTooltip.lua` écrit les lignes.
 
 - **Liens** (`Data.items`, rempli avec l'index) : objets à rapporter (`objectives[3]`), donnés par la quête (`sourceItemId`), utiles en route (`requiredSourceItems`), qui la commencent (`startedBy[3]`). 4 082 objets. Le champ `relatedQuests` des objets est presque vide : inutilisable.
 - **Lignes**, avec les états et les icônes du volet des donjons (`Data.StatusReader`) : dans le journal, le compte de l'objet (`C_QuestLog.GetQuestObjectives`) ; sinon « (pas encore prise) », « (niveau N requis) » ou « (ne se prend plus) » ; faite, une coche. Une quête en plusieurs exemplaires du même nom n'a qu'une ligne, la plus utile.
 - **« Ne sert plus à aucune quête »** : seulement pour un objet de quête (classe 12, ou donné par une quête, ou qui en commence une), quand toutes ses quêtes sont faites ou fermées. Jamais si l'une d'elles revient (événement, journalière), est cachée par une option ou n'a pas de condition connue. L'addon ne dit jamais de jeter l'objet.
-- **Objet ordinaire** (perle, étoffe) : les quêtes du journal et celles à prendre, sauf les grises. Au-delà de trois quêtes liées, seulement celles du journal.
+- **Seulement les objets de quête** (demande du 26/12) : une étoffe, une perle, une potion ou une arme qu'une quête réclame n'a plus aucune ligne, même si la quête est dans le journal.
+- **Objet « Divers »** (classe 15 : pages des Vertes collines, poupées vaudou, livres) ou **« Consommable, autre »** (classe 0, sous-classe 8 : poupée de Pamela, plaque du maréchal Haggard) : gardé, car presque tous ne servent qu'à une quête (259 objets liés). Les quêtes du journal et celles à prendre, sauf les grises ; au-delà de trois quêtes liées, seulement celles du journal. Jamais « ne sert plus » : il y a aussi quelques cuirs, montures et passe-partout.
 - **Rien en double** : si le jeu écrit déjà les quêtes du journal dans l'infobulle, l'addon ne les répète pas. Questie et Naowh peuvent, eux, ajouter les leurs.
 - **Limite** : environ 700 objets de classe Quête n'ont aucun lien dans QuestieDB ; pas de ligne.
 
@@ -286,3 +287,4 @@ Tests hors du jeu avec lupa, comme Forever Auction : `python -I Outils\lua_test.
 | 8 | Version 1.1.2 : QuestieDB obligatoire | **Publié le 24/12** par le tag 1.1.2 ; texte de la page CurseForge à recoller à la main |
 | 9 | Version 1.1.2 aussi : sans les zones non découvertes, un donneur entre deux lieux suit le plus proche | **Publié le 24/12** avec le lot 8 (147 tests hors du jeu, mesuré sur les vrais donneurs), après l'essai en jeu de l'utilisateur |
 | 10 | Version 1.2.0 : quêtes d'un objet dans son infobulle (5.6), donneurs qui se déplacent (5.2) | **Publié le 24/12** par le tag 1.2.0 (166 tests hors du jeu, essayé sur la vraie QuestieDB et en jeu) ; texte de la page CurseForge à recoller à la main |
+| 11 | Version 1.2.1 : l'infobulle ne parle que des objets de quête (5.6) | **Publié le 26/12** par le tag 1.2.1 (169 tests hors du jeu, mesuré sur la vraie QuestieDB), validé par l'utilisateur ; texte de la page CurseForge à recoller à la main |

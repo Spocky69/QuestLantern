@@ -1,5 +1,5 @@
--- ItemTooltip.lua : les quêtes d'un objet dans son infobulle (sac, butin, lien
--- cliqué), avec les icônes du volet des donjons :
+-- ItemTooltip.lua : les quêtes d'un objet de quête dans son infobulle (sac,
+-- butin, lien cliqué), avec les icônes du volet des donjons :
 --   « … » [35] Des réactifs pour les Récupérateurs  5/7     dans le journal
 --   « ! » [37] Pêche aux perles (pas encore prise)
 --   coche [39] L'épave de Karnitol                          faite

@@ -3,7 +3,7 @@
 ## Notes: Shows your quests on the continent and world maps, the quests you can pick up on the zone map, and where the quests of chosen dungeons start, with the game's own icons.
 ## Notes-frFR: Montre tes quêtes sur les cartes des continents et du monde, les quêtes à prendre sur la carte de la zone, et où commencent les quêtes des donjons choisis, avec les icônes du jeu.
 ## Author: Spocky
-## Version: 1.2.0
+## Version: 1.2.1
 ## X-License: All Rights Reserved
 ## X-Curse-Project-ID: 1895557
 ## IconTexture: Interface\AddOns\QuestLantern\Icon

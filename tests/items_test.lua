@@ -4,7 +4,7 @@
 dofile(TESTS_ROOT .. "/fixtures.lua")
 dofile(TESTS_ROOT .. "/ui.lua")
 
-local VENOM, SATCHEL, PEARL, CLOTH = 6248, 6245, 4611, 2592
+local VENOM, SATCHEL, PEARL, CLOTH, PAGE, DOLL, POTION = 6248, 6245, 4611, 2592, 2725, 12885, 929
 local USELESS = "Ne sert plus à aucune quête"
 
 local function Quest(id, fields)
@@ -21,6 +21,9 @@ local function Start(fill)
     World.db.items[SATCHEL] = { name = "Sacoche de Karnitol", class = 12 }
     World.db.items[PEARL] = { name = "Perle bleue", class = 7 }
     World.db.items[CLOTH] = { name = "Etoffe de laine", class = 7 }
+    World.db.items[PAGE] = { name = "Les vertes collines - Page 1", class = 15 }
+    World.db.items[DOLL] = { name = "Poupée de Pamela", class = 0, subClass = 8 }
+    World.db.items[POTION] = { name = "Potion de soins", class = 0, subClass = 3 }
     fill()
     UI.runTimers()
     UI.runOnUpdate()
@@ -143,28 +146,56 @@ test("quête qui revient ou cachée par une option : jamais « ne sert plus »",
     expectEqual(ns.Data.index ~= nil, true)
 end)
 
-test("objet ordinaire : quêtes à venir, mais ni faites, ni grises, ni « ne sert plus »", function()
-    local ns = Start(function()
+test("objet ordinaire (perle, étoffe) : rien, même pour une quête du journal", function()
+    Start(function()
         Quest(100, { name = "Pêche aux perles", questLevel = 9, objectives = { {}, {}, { { PEARL } } } })
-        Quest(101, { name = "Vieille pêche", questLevel = 1, objectives = { {}, {}, { { PEARL } } } })
+        Quest(101, { name = "Un don de laine", questLevel = 9, objectives = { {}, {}, { { CLOTH } } } })
     end)
-    expectEqual(Tip(PEARL), "[QuestNormal] [9] Pêche aux perles |cff808080(pas encore prise)|r")
-    ns.SetOption("trivial", true)
-    expectEqual(#UI.itemTooltip(PEARL), 2, "avec les quêtes bas niveau")
-    Done(100, 101)
-    expectEqual(Tip(PEARL), "")
+    expectEqual(Tip(PEARL), "", "à prendre")
+    InLog(100, 101)
+    expectEqual(Tip(PEARL), "", "dans le journal")
+    expectEqual(Tip(CLOTH), "", "étoffe")
 end)
 
-test("étoffe : seulement les quêtes du journal", function()
+test("objet ordinaire donné par une quête : un objet de quête", function()
+    Start(function()
+        Quest(100, { name = "Une perle à porter", questLevel = 9, sourceItemId = PEARL })
+    end)
+    InLog(100)
+    expectEqual(Tip(PEARL), "[Quest-In-Progress-Icon-yellow] [9] Une perle à porter")
+end)
+
+test("objet divers : quêtes à venir, mais ni faites, ni grises, ni « ne sert plus »", function()
+    local ns = Start(function()
+        Quest(100, { name = "Les vertes collines", questLevel = 9, objectives = { {}, {}, { { PAGE } } } })
+        Quest(101, { name = "Vieille page", questLevel = 1, objectives = { {}, {}, { { PAGE } } } })
+    end)
+    expectEqual(Tip(PAGE), "[QuestNormal] [9] Les vertes collines |cff808080(pas encore prise)|r")
+    ns.SetOption("trivial", true)
+    expectEqual(#UI.itemTooltip(PAGE), 2, "avec les quêtes bas niveau")
+    Done(100, 101)
+    expectEqual(Tip(PAGE), "")
+end)
+
+test("consommable : une poupée oui, une potion non", function()
+    Start(function()
+        Quest(100, { name = "La poupée", questLevel = 9, objectives = { {}, {}, { { DOLL } } } })
+        Quest(101, { name = "Des potions", questLevel = 9, objectives = { {}, {}, { { POTION } } } })
+    end)
+    InLog(100, 101)
+    expectEqual(Tip(DOLL), "[Quest-In-Progress-Icon-yellow] [9] La poupée")
+    expectEqual(Tip(POTION), "")
+end)
+
+test("objet divers à plus de trois quêtes : seulement celles du journal", function()
     Start(function()
         for i = 1, 5 do
-            -- Le même nom dans chaque capitale, comme dans la vraie base.
-            Quest(100 + i, { name = "Un don de laine", questLevel = 9, objectives = { {}, {}, { { CLOTH } } } })
+            Quest(100 + i, { name = "Page " .. i, questLevel = 9, objectives = { {}, {}, { { PAGE } } } })
         end
     end)
-    expectEqual(Tip(CLOTH), "")
+    expectEqual(Tip(PAGE), "")
     InLog(103)
-    expectEqual(Tip(CLOTH), "[Quest-In-Progress-Icon-yellow] [9] Un don de laine")
+    expectEqual(Tip(PAGE), "[Quest-In-Progress-Icon-yellow] [9] Page 3")
 end)
 
 test("objet de quête à cinq quêtes : trois, puis « et 2 de plus »", function()

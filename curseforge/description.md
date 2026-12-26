@@ -18,9 +18,10 @@
 - Each line shows the step you are on, or the one to pick up, and tells you what is missing when you cannot take it yet.
 - Click a quest to see where it starts. Tick it to keep it on your maps.
 
-### What an item is for
-- The tooltip of an item tells which quest it is for: your progress if the quest is in your log, or whether you have yet to pick it up.
-- When all the known quests of a quest item are done, the tooltip says that no quest needs it anymore.
+### What a quest item is for
+- The tooltip of a quest item tells which quest it is for: your progress if the quest is in your log, or whether you have yet to pick it up.
+- When all its known quests are done, the tooltip says that no quest needs it anymore.
+- Everyday items that a quest happens to ask for (cloth, pearls, potions...) keep their normal tooltip.
 
 ### Options
 The round lantern button on the map, or `/ql`, opens the menu. Ticked means shown: current quests, available quests, available quests on all maps, low-level quests, high-level quests, cloth donations, PvP quests, quests in undiscovered areas, quests in item tooltips. The same options are in Esc > Options > AddOns.
@@ -56,9 +57,10 @@ Quest Lantern needs the **QuestieDB** addon, which holds the quest data: the gam
 - Chaque ligne montre l'étape où vous en êtes, ou celle à prendre, et dit ce qui manque quand elle n'est pas encore possible.
 - Un clic sur une quête montre où elle commence. Une coche la garde sur vos cartes.
 
-### À quoi sert un objet
-- L'infobulle d'un objet dit à quelle quête il sert : votre avancement si la quête est dans votre journal, ou si elle reste à prendre.
-- Quand toutes les quêtes connues d'un objet de quête sont faites, l'infobulle dit qu'il ne sert plus à aucune quête.
+### À quoi sert un objet de quête
+- L'infobulle d'un objet de quête dit à quelle quête il sert : votre avancement si la quête est dans votre journal, ou si elle reste à prendre.
+- Quand toutes ses quêtes connues sont faites, l'infobulle dit qu'il ne sert plus à aucune quête.
+- Les objets courants qu'une quête réclame aussi (étoffes, perles, potions…) gardent leur infobulle normale.
 
 ### Options
 Le bouton rond à la lanterne sur la carte, ou `/ql`, ouvre le menu. Coché veut dire affiché : quêtes en cours, disponibles, disponibles sur toutes les cartes, bas niveau, haut niveau, dons d'étoffe, JcJ, en zones non découvertes, quêtes dans l'infobulle des objets. Les mêmes options sont dans Échap > Options > AddOns.

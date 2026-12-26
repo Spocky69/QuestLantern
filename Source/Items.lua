@@ -7,8 +7,11 @@
 --
 -- L'addon ne dit « ne sert plus » que s'il en est sûr : une quête dont il ne
 -- connaît pas la condition (événement, journalière, quête cachée par une
--- option) l'en empêche. Et jamais pour un objet ordinaire, qui peut servir à
--- autre chose.
+-- option) l'en empêche.
+--
+-- Seulement les objets de quête (demande du 26/12) : une étoffe, une perle ou
+-- une potion qu'une quête réclame sert d'abord à autre chose, son infobulle ne
+-- change pas.
 local _, ns = ...
 
 local Data, Available = ns.Data, ns.Available
@@ -19,8 +22,14 @@ ns.Items = Items
 local ipairs, pcall, sort = ipairs, pcall, table.sort
 
 local QUEST_CLASS = 12 -- Enum.ItemClass.Questitem
--- Un objet ordinaire qui sert à plus de quêtes que ça (les étoffes) ne montre
--- que celles du journal ; un objet de quête montre les premières.
+-- « Divers » et « Consommable, autre » : le jeu y range des objets qui ne
+-- servent qu'à une quête (pages des Vertes collines, poupée de Pamela), mais
+-- aussi quelques cuirs, montures et passe-partout. Leurs quêtes sont montrées,
+-- sans jamais dire « ne sert plus ».
+local MISC_CLASS = 15 -- Enum.ItemClass.Miscellaneous
+local CONSUMABLE_CLASS, CONSUMABLE_OTHER = 0, 8 -- Enum.ItemClass.Consumable
+-- Un objet divers qui sert à plus de quêtes que ça ne montre que celles du
+-- journal ; un objet de quête montre les premières.
 local MANY = 3
 
 -- Raisons d'Available.Check qui ferment une quête pour de bon.
@@ -80,12 +89,39 @@ local function Look(questID, options)
     return entry
 end
 
+-- true : un objet de quête ; false : un objet divers, qui n'en est peut-être
+-- pas un ; nil : un objet ordinaire, dont on ne dit rien.
+local function Kind(itemID)
+    if Data.questItems[itemID] then
+        return true
+    end
+    local Item = Data.Lib().Item
+    local ok, class = pcall(Item.class, itemID)
+    if not ok then
+        return nil
+    elseif class == QUEST_CLASS then
+        return true
+    elseif class == MISC_CLASS then
+        return false
+    elseif class == CONSUMABLE_CLASS then
+        local read, subClass = pcall(Item.subClass, itemID)
+        if read and subClass == CONSUMABLE_OTHER then
+            return false
+        end
+    end
+    return nil
+end
+
 -- Les quêtes à montrer pour un objet, { questID, rank, status, reason, value },
 -- d'abord celles du journal ; combien d'autres sont à prendre ; et true si
 -- l'objet ne sert plus à aucune quête. nil : rien à en dire.
 function Items.Look(itemID, options)
     local linked = Data.items and Data.items[itemID]
     if not linked then
+        return nil
+    end
+    local isQuestItem = Kind(itemID)
+    if isQuestItem == nil then
         return nil
     end
     if not Status then
@@ -124,8 +160,6 @@ function Items.Look(itemID, options)
         return a.questID < b.questID
     end)
 
-    local ok, class = pcall(Data.Lib().Item.class, itemID)
-    local isQuestItem = Data.questItems[itemID] or (ok and class == QUEST_CLASS) or false
     local shown, more = {}, 0
     local todo = 0
     for _, entry in ipairs(entries) do
@@ -138,7 +172,7 @@ function Items.Look(itemID, options)
                 show = todo <= MANY
                 more = more + (show and 0 or 1)
             else
-                -- Objet ordinaire : ni les étoffes, ni les quêtes grises.
+                -- Objet divers : pas les quêtes grises.
                 show = #linked <= MANY and (options.trivial or entry.status ~= "trivial")
             end
         else

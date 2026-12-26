@@ -1,4 +1,4 @@
-# Quest Lantern 1.2.0 : publier sur CurseForge
+# Quest Lantern 1.2.1 : publier sur CurseForge
 
 Fait par `python -I Outils/guide.py`, ne pas modifier à la main. [PUBLIER.html](PUBLIER.html) a le même contenu, avec un bouton « Copier » par champ.
 
@@ -51,9 +51,10 @@ Your quests on every map, the quests you can pick up, and dungeon quests, with t
 - Each line shows the step you are on, or the one to pick up, and tells you what is missing when you cannot take it yet.
 - Click a quest to see where it starts. Tick it to keep it on your maps.
 
-### What an item is for
-- The tooltip of an item tells which quest it is for: your progress if the quest is in your log, or whether you have yet to pick it up.
-- When all the known quests of a quest item are done, the tooltip says that no quest needs it anymore.
+### What a quest item is for
+- The tooltip of a quest item tells which quest it is for: your progress if the quest is in your log, or whether you have yet to pick it up.
+- When all its known quests are done, the tooltip says that no quest needs it anymore.
+- Everyday items that a quest happens to ask for (cloth, pearls, potions...) keep their normal tooltip.
 
 ### Options
 The round lantern button on the map, or `/ql`, opens the menu. Ticked means shown: current quests, available quests, available quests on all maps, low-level quests, high-level quests, cloth donations, PvP quests, quests in undiscovered areas, quests in item tooltips. The same options are in Esc > Options > AddOns.
@@ -89,9 +90,10 @@ Quest Lantern needs the **QuestieDB** addon, which holds the quest data: the gam
 - Chaque ligne montre l'étape où vous en êtes, ou celle à prendre, et dit ce qui manque quand elle n'est pas encore possible.
 - Un clic sur une quête montre où elle commence. Une coche la garde sur vos cartes.
 
-### À quoi sert un objet
-- L'infobulle d'un objet dit à quelle quête il sert : votre avancement si la quête est dans votre journal, ou si elle reste à prendre.
-- Quand toutes les quêtes connues d'un objet de quête sont faites, l'infobulle dit qu'il ne sert plus à aucune quête.
+### À quoi sert un objet de quête
+- L'infobulle d'un objet de quête dit à quelle quête il sert : votre avancement si la quête est dans votre journal, ou si elle reste à prendre.
+- Quand toutes ses quêtes connues sont faites, l'infobulle dit qu'il ne sert plus à aucune quête.
+- Les objets courants qu'une quête réclame aussi (étoffes, perles, potions…) gardent leur infobulle normale.
 
 ### Options
 Le bouton rond à la lanterne sur la carte, ou `/ql`, ouvre le menu. Coché veut dire affiché : quêtes en cours, disponibles, disponibles sur toutes les cartes, bas niveau, haut niveau, dons d'étoffe, JcJ, en zones non découvertes, quêtes dans l'infobulle des objets. Les mêmes options sont dans Échap > Options > AddOns.
@@ -156,10 +158,10 @@ https://github.com/Spocky69/QuestLantern/issues
 
 Colle ce chemin dans la fenêtre de choix de fichier.
 
-[Ouvrir le zip](../Publication/QuestLantern-1.2.0.zip)
+[Ouvrir le zip](../Publication/QuestLantern-1.2.1.zip)
 
 ````text
-E:\Wow\QuestLantern\Publication\QuestLantern-1.2.0.zip
+E:\Wow\QuestLantern\Publication\QuestLantern-1.2.1.zip
 ````
 
 ### Display name
@@ -167,7 +169,7 @@ E:\Wow\QuestLantern\Publication\QuestLantern-1.2.0.zip
 Nom affiché du fichier.
 
 ````text
-Quest Lantern 1.2.0
+Quest Lantern 1.2.1
 ````
 
 ### Release type
@@ -183,10 +185,9 @@ World of Warcraft Forever, 1.60.1.
 Réglé sur Markdown.
 
 ````text
-## 1.2.0
+## 1.2.1
 
-- Item tooltips tell which quest an item is for: your progress if the quest is in your log, whether you have yet to pick it up, or that no quest needs the item anymore. Option "Quests in item tooltips", on by default.
-- The tooltip of a "!" says when the quest giver is on the move (caravans, messengers, town criers): the "!" only marks one point of their route.
+- Item tooltips now show quests for quest items only. Everyday items that a quest happens to ask for (cloth, pearls, potions, gear...) keep their normal tooltip.
 ````
 
 ### Relations
