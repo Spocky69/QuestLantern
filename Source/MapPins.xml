@@ -71,6 +71,20 @@
 	</Frame>
 
 	<!--
+		Point de destination choisi, en attendant de le donner au jeu
+		(Waypoint.lua) : l'image du repère du jeu (WaypointLocationPinTemplate).
+		Pas de souris : les clics passent au « ! » dessous.
+	-->
+	<Frame name="QuestLanternWaypointPinTemplate" mixin="QuestLanternWaypointPinMixin" virtual="true">
+		<Size x="30" y="30"/>
+		<Layers>
+			<Layer level="ARTWORK">
+				<Texture parentKey="Icon" atlas="Waypoint-MapPin-Tracked" setAllPoints="true"/>
+			</Layer>
+		</Layers>
+	</Frame>
+
+	<!--
 		Lueur qui pulse sur la carte quelques secondes (Ping.lua) : la lueur des
 		quêtes du jeu. Pas de souris : les clics passent à la carte.
 	-->

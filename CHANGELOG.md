@@ -1,5 +1,12 @@
 # Quest Lantern
 
+## 1.2.2
+
+- Fixed the "QuestLantern has been blocked from an action only available to the Blizzard UI" window, which could open on the map after clicking a "!".
+- Clicking a "!" still marks it on the map right away. The game's own map pin and its arrow now take over when you close the map.
+- Fixed the "Interface action failed because of an AddOn" message when quests appeared on the map in combat.
+- In combat, clicking a quest or a "!" no longer switches to another map: the game does not allow addons to do it.
+
 ## 1.2.1
 
 - Item tooltips now show quests for quest items only. Everyday items that a quest happens to ask for (cloth, pearls, potions, gear...) keep their normal tooltip.

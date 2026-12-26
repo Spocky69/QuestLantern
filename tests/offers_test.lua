@@ -120,17 +120,14 @@ test("quêtes grises : avec l'option, le « ! » en gris", function()
     expectEqual(pins[1].Icon.alpha, 0.8)
 end)
 
-test("clic : point de destination du jeu sur le donneur, puis retiré", function()
+-- La suite (fermeture de la carte, second clic...) : blocked_test.lua.
+test("clic : point de destination sur le donneur ; clic droit laissé à la carte", function()
     local _, map = Start(Wolves)
     local pin = Offers(map)[1]
     pin:OnMouseClickAction("RightButton")
-    expectEqual(World.userWaypoint, nil, "clic droit : laissé à la carte")
+    expectEqual(#UI.pins(map, WAYPOINT_PIN), 0, "clic droit : laissé à la carte")
     pin:OnMouseClickAction("LeftButton")
-    expectEqual(World.userWaypoint.uiMapID, ELWYNN)
-    expectNear(World.userWaypoint.position.x, 0.42, "x")
-    expectEqual(World.trackingUserWaypoint, true, "suivi par la flèche du jeu")
-    pin:OnMouseClickAction("LeftButton")
-    expectEqual(World.userWaypoint, nil, "second clic")
+    expectNear(UI.pins(map, WAYPOINT_PIN)[1].x, 0.42, "x")
 end)
 
 test("quête acceptée : son « ! » disparaît", function()

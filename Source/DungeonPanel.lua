@@ -384,11 +384,10 @@ function Panel.ShowOnMap(chain)
         end
         return
     end
-    if not WorldMapFrame:IsShown() and ToggleWorldMap then
-        ToggleWorldMap()
+    local shown = WorldMapFrame:IsShown() and WorldMapFrame:GetMapID() == mapID
+    if shown or ns.OpenMap(mapID) then
+        ns.Ping(mapID, x, y)
     end
-    WorldMapFrame:SetMapID(mapID)
-    ns.Ping(mapID, x, y)
 end
 
 -- ---------------------------------------------------------------------------
@@ -826,13 +825,9 @@ end
 
 -- Ouvre la carte et le volet (menu du bouton rond, « Donjons… »).
 function ns.OpenDungeonPanel()
-    if not Panel.panel then
-        return
+    if Panel.panel and (WorldMapFrame:IsShown() or ns.OpenMap()) then
+        Panel.Show(true)
     end
-    if not WorldMapFrame:IsShown() and ToggleWorldMap then
-        ToggleWorldMap()
-    end
-    Panel.Show(true)
 end
 
 local function CreateButton()

@@ -8,7 +8,7 @@ local _, ns = ...
 local PING_TEMPLATE = "QuestLanternPingPinTemplate"
 local PING_DURATION = 5 -- secondes
 
-QuestLanternPingPinMixin = CreateFromMixins(MapCanvasPinMixin)
+QuestLanternPingPinMixin = CreateFromMixins(ns.PinBase)
 
 function QuestLanternPingPinMixin:OnLoad()
     self:SetScalingLimits(1, 1, 1) -- même taille à l'écran quel que soit le zoom

@@ -333,6 +333,26 @@ test("clic sur une suite : la carte de la région du donneur, sa position brille
     expectEqual(#UI.pins(map, PING_PIN), 0, "puis s'éteint")
 end)
 
+test("clic sur une suite en combat : brille si sa carte est déjà là, sinon le message du jeu", function()
+    local ns, map = Start(function()
+        World.player.completed[200] = nil
+    end)
+    local Panel = Open(ns)
+    map:SetMapID(World.EK)
+    UI.combat = true
+    local row = Rows(Panel)[1]
+    row.scripts.OnClick(row)
+    expectEqual(map.mapID, World.EK, "la carte ne bouge pas")
+    expectEqual(#UI.pins(map, PING_PIN), 0)
+    expectEqual(UI.error, ERR_NOT_IN_COMBAT)
+    map:SetMapID(World.WESTFALL)
+    UI.error = nil
+    row.scripts.OnClick(row)
+    expectEqual(#UI.pins(map, PING_PIN), 1, "déjà sur la bonne carte")
+    expectEqual(UI.error, nil)
+    expectEqual(#UI.blocked, 0, "rien de refusé")
+end)
+
 test("clic sur une suite dont le donneur est dans l'instance, sans entrée connue : un message", function()
     local ns, map = Start() -- étape 2 : le Prisonnier, dans l'instance ; entrée connue
     local Panel = Open(ns)

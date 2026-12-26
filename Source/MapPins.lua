@@ -10,12 +10,13 @@
 --
 -- Prudence (taint) : on ne touche à aucun repère ni menu de Blizzard. Nos
 -- repères ont leur propre modèle (MapPins.xml) et leurs événements passent
--- par notre propre cadre, pas par celui de la carte.
+-- par notre propre cadre, pas par celui de la carte. L'addon ne change jamais
+-- la carte lui-même (SetMapID, ToggleWorldMap) : ns.OpenMap le demande au jeu.
 local _, ns = ...
 
 local Points = ns.Points
 
-local ipairs, C_Timer = ipairs, C_Timer
+local ipairs, pairs, C_Timer = ipairs, pairs, C_Timer
 
 local PIN_TEMPLATE = "QuestLanternPinTemplate"
 local ICON_SIZE = 20 -- POIButtonTemplate
@@ -35,10 +36,70 @@ local function IconAtlas(point)
     return point.superTracked and ATLAS_IN_PROGRESS_TRACKED or ATLAS_IN_PROGRESS
 end
 
+-- Ouvre la carte, sur mapID s'il est donné. Le jeu le fait lui-même : écrite
+-- par un addon (SetMapID), la carte resterait contaminée jusqu'au /reload. Il
+-- le refuse en combat : son message, et false.
+function ns.OpenMap(mapID)
+    if InCombatLockdown() then
+        UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT, 1, 0.1, 0.1)
+        return false
+    end
+    C_Map.OpenWorldMap(mapID)
+    return true
+end
+
+-- ---------------------------------------------------------------------------
+-- Ce que partagent les repères de l'addon
+
+local PinBase = CreateFromMixins(MapCanvasPinMixin)
+ns.PinBase = PinBase
+
+local waiting = {} -- repères créés en combat, clic droit pas encore réglé
+
+local function PassRightClick(pin)
+    pin:SetPassThroughButtons("RightButton")
+    pin.passesRightClick = true
+end
+
+-- Le clic droit passe à la carte, qui dézoome. La carte le demande à chaque
+-- repère montré ; or SetPassThroughButtons est interdite aux addons en combat.
+-- Une fois par repère suffit, et un repère créé en combat attend la fin.
+function PinBase:CheckMouseButtonPassthrough()
+    if self.passesRightClick or not self:IsMouseClickEnabled() then
+        return
+    end
+    if InCombatLockdown() then
+        waiting[self] = true
+    else
+        PassRightClick(self)
+    end
+end
+
+-- Les clics ne passent pas par les gestes de la carte (MapCanvasPinMixin) :
+-- avec Ctrl, elle poserait son point de destination dans l'appel de l'addon.
+function PinBase:OnClick(button)
+    if self.OnMouseClickAction then
+        self:OnMouseClickAction(button)
+    end
+end
+
+function PinBase:OnMouseDown() end
+
+function PinBase:OnMouseUp() end
+
+local combat = CreateFrame("Frame")
+combat:RegisterEvent("PLAYER_REGEN_ENABLED")
+combat:SetScript("OnEvent", function()
+    for pin in pairs(waiting) do
+        PassRightClick(pin)
+    end
+    waiting = {}
+end)
+
 -- ---------------------------------------------------------------------------
 -- Repère
 
-QuestLanternPinMixin = CreateFromMixins(MapCanvasPinMixin)
+QuestLanternPinMixin = CreateFromMixins(PinBase)
 
 function QuestLanternPinMixin:OnLoad()
     -- Même taille à l'écran quel que soit le zoom, comme les repères de quête.
@@ -131,10 +192,10 @@ function QuestLanternPinMixin:OnMouseLeave()
 end
 
 -- Clic gauche : la carte de la zone de la quête, où le jeu montre ses propres
--- repères. Le clic droit passe à la carte, qui dézoome (AcquirePin).
+-- repères.
 function QuestLanternPinMixin:OnMouseClickAction(button)
     if button == "LeftButton" and self.group then
-        self:GetMap():SetMapID(self.group.quests[1].zoneID)
+        ns.OpenMap(self.group.quests[1].zoneID)
     end
 end
 

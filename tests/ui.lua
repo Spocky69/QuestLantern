@@ -13,6 +13,24 @@ UI = {}
 QUEST_PIN = "QuestLanternPinTemplate"
 OFFER_PIN = "QuestLanternOfferPinTemplate"
 PING_PIN = "QuestLanternPingPinTemplate"
+WAYPOINT_PIN = "QuestLanternWaypointPinTemplate"
+
+-- Ce que le jeu refuse à un addon, ou qui contaminerait la carte de Blizzard :
+-- chaque écart est noté ici, les tests veulent une liste vide.
+UI.blocked = {}
+local function Blocked(what)
+    UI.blocked[#UI.blocked + 1] = what
+end
+function InCombatLockdown()
+    return UI.combat == true
+end
+function IsControlKeyDown()
+    return UI.ctrl == true
+end
+function securecallfunction(fn, ...)
+    return fn(...)
+end
+ERR_NOT_IN_COMBAT = "Vous ne pouvez pas faire cela en combat"
 
 function CreateFromMixins(...)
     local result = {}
@@ -188,6 +206,32 @@ end
 function MapCanvasPinMixin:GetMap()
     return self.owningMap
 end
+function MapCanvasPinMixin:IsMouseClickEnabled()
+    return self.template == QUEST_PIN or self.template == OFFER_PIN -- enableMouse de MapPins.xml
+end
+-- Fonction protégée : refusée à un addon en combat.
+function MapCanvasPinMixin:SetPassThroughButtons(button)
+    if UI.combat then
+        Blocked("SetPassThroughButtons en combat")
+        return
+    end
+    self.passThrough = button
+end
+-- Appelée par la carte à chaque AcquirePin (MapCanvas_DataProviderBase.lua).
+function MapCanvasPinMixin:CheckMouseButtonPassthrough(button)
+    self:SetPassThroughButtons()
+    self:SetPassThroughButtons(button)
+end
+-- Ctrl+clic : la carte pose son point de destination, dans l'appel du repère.
+function MapCanvasPinMixin:OnClick(button)
+    if button == "LeftButton" and IsControlKeyDown() then
+        Blocked("point du jeu posé depuis un repère de l'addon")
+        return
+    end
+    if self.OnMouseClickAction then
+        self:OnMouseClickAction(button)
+    end
+end
 
 MapCanvasDataProviderMixin = {}
 function MapCanvasDataProviderMixin:GetMap()
@@ -297,6 +341,11 @@ local function NewWorldMap()
     end
     function map:SetShown(shown)
         self.shown = shown
+        for _, provider in ipairs(shown and {} or self.providers) do
+            if provider.OnHide then
+                provider:OnHide()
+            end
+        end
         for _, fn in ipairs(self.hooks[shown and "OnShow" or "OnHide"] or {}) do
             fn(self)
         end
@@ -362,6 +411,7 @@ local function NewWorldMap()
     function map:AcquirePin(template)
         local mixin = (template == QUEST_PIN and QuestLanternPinMixin) or (template == OFFER_PIN and QuestLanternOfferPinMixin)
             or (template == PING_PIN and QuestLanternPingPinMixin)
+            or (template == WAYPOINT_PIN and QuestLanternWaypointPinMixin)
         assert(mixin, template)
         local pin = CreateFromMixins(mixin)
         pin.template = template
@@ -373,6 +423,7 @@ local function NewWorldMap()
         if pin.OnAcquired then
             pin:OnAcquired()
         end
+        pin:CheckMouseButtonPassthrough("RightButton")
         self.pins[#self.pins + 1] = pin
         return pin
     end
@@ -458,11 +509,41 @@ end
 function C_Map.GetUserWaypoint()
     return World.userWaypoint
 end
+-- L'événement part pendant l'appel : le repère du jeu (carte ouverte) et le
+-- bouton « épingle » de la carte (toujours) tourneraient dans l'appel de
+-- l'addon, et resteraient contaminés.
 function C_Map.SetUserWaypoint(point)
+    if WorldMapFrame.shown then
+        Blocked("point de destination posé carte ouverte")
+    end
+    local button = WorldMapFrame.WorldMapTrackingPinButton
+    if button and button.events.USER_WAYPOINT_UPDATED then
+        Blocked("bouton épingle prévenu dans l'appel de l'addon")
+    end
     World.userWaypoint = point
+    UI.fire("USER_WAYPOINT_UPDATED")
 end
 function C_Map.ClearUserWaypoint()
     World.userWaypoint = nil
+    UI.fire("USER_WAYPOINT_UPDATED")
+end
+-- Un point posé par le joueur avec les gestes du jeu (Ctrl+clic sur la carte).
+function UI.playerWaypoint(mapID, x, y)
+    World.userWaypoint = UiMapPoint.CreateFromCoordinates(mapID, x, y)
+    UI.fire("USER_WAYPOINT_UPDATED")
+end
+-- La façon permise d'ouvrir la carte ou d'en changer, hors combat.
+function C_Map.OpenWorldMap(mapID)
+    if UI.combat then
+        Blocked("OpenWorldMap en combat")
+        return
+    end
+    if not WorldMapFrame.shown then
+        WorldMapFrame:SetShown(true)
+    end
+    if mapID then
+        WorldMapFrame:SetMapID(mapID)
+    end
 end
 UiMapPoint = {
     CreateFromCoordinates = function(mapID, x, y)
@@ -597,6 +678,7 @@ function hooksecurefunc(name, fn)
 end
 function QuestMapFrame_ShowQuestDetails() end
 function ToggleWorldMap()
+    Blocked("ToggleWorldMap appelée par l'addon")
     WorldMapFrame:SetShown(not WorldMapFrame.shown)
 end
 
@@ -636,13 +718,14 @@ function UI.start(withQuestieDB)
     QuestLanternDB, QuestLanternCharDB, QuestLanternMapButton, UI.menu, UI.settings = nil, nil, nil, nil, nil
     QuestLanternDungeonPanel, QuestLanternDungeonButton, ForeverAuctionDock_worldmap = nil, nil, nil
     UI.loaded, UI.shift, UI.error = {}, false, nil
+    UI.combat, UI.ctrl, UI.blocked = false, false, {}
     World.userWaypoint, World.trackingUserWaypoint = nil, nil
     WorldMapFrame = NewWorldMap()
     QuestMapFrame = FakeRegion()
     QuestMapFrame.QuestsFrame = FakeRegion()
     UI.hooks = {}
     local ns = Game.load({
-        "Locale.lua", "Points.lua", "Available.lua", "Places.lua", "Data.lua", "MapPins.lua", "Offers.lua", "Ping.lua", "Menu.lua", "DungeonPanel.lua",
+        "Locale.lua", "Points.lua", "Available.lua", "Places.lua", "Data.lua", "MapPins.lua", "Offers.lua", "Ping.lua", "Waypoint.lua", "Menu.lua", "DungeonPanel.lua",
         "Items.lua", "ItemTooltip.lua",
         "Settings.lua",
         "Core.lua",

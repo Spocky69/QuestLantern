@@ -12,14 +12,15 @@
 -- carte, et celles des donjons cochés sur toutes les cartes (zone, continent,
 -- monde). Des icônes qui se chevaucheraient n'en font qu'une, avec le nombre
 -- de quêtes ; l'infobulle les range par donneur et nomme le donjon. Sur la
--- carte de zone, un clic pose le point de destination du jeu sur le donneur ;
--- un second clic au même endroit l'enlève. Sur un continent ou le monde, un
--- clic ouvre la carte de la zone, comme pour les quêtes en cours.
+-- carte de zone, un clic pose le point de destination du jeu sur le donneur
+-- (Waypoint.lua) ; un second clic au même endroit l'enlève. Sur un continent
+-- ou le monde, un clic ouvre la carte de la zone, comme pour les quêtes en
+-- cours.
 local _, ns = ...
 
 local Data, T = ns.Data, ns.T
 
-local ipairs, pairs, abs, format = ipairs, pairs, math.abs, string.format
+local ipairs, pairs, format = ipairs, pairs, string.format
 
 local OFFER_TEMPLATE = "QuestLanternOfferPinTemplate"
 local OFFER_SIZE = 22 -- QuestOfferPinTemplate
@@ -53,7 +54,7 @@ end
 -- ---------------------------------------------------------------------------
 -- Repère
 
-QuestLanternOfferPinMixin = CreateFromMixins(MapCanvasPinMixin)
+QuestLanternOfferPinMixin = CreateFromMixins(ns.PinBase)
 
 function QuestLanternOfferPinMixin:OnLoad()
     if self.SetDefaultMapPinScale then
@@ -155,8 +156,13 @@ function QuestLanternOfferPinMixin:OnMouseEnter()
             GameTooltip:AddLine("      " .. CreateAtlasMarkup(offer.dungeonAtlas or ATLAS_DUNGEON, 14, 14) .. " " .. offer.dungeon .. where, 0.7, 0.7, 0.7)
         end
     end
-    GameTooltip:AddLine(opensZone and T("Clic : carte de la zone", "Click: zone map")
-        or T("Clic : point de destination", "Click: map pin"), 0.5, 0.5, 0.5)
+    local hint = T("Clic : point de destination", "Click: map pin")
+    if opensZone then
+        hint = T("Clic : carte de la zone", "Click: zone map")
+    elseif ns.IsWaypointPending(self:GetMap():GetMapID(), self.group.x, self.group.y) then
+        hint = T("Clic : enlever le point de destination", "Click: remove the map pin")
+    end
+    GameTooltip:AddLine(hint, 0.5, 0.5, 0.5)
     GameTooltip:Show()
 end
 
@@ -166,29 +172,20 @@ end
 
 -- Clic gauche sur un continent ou le monde : la carte de la zone. Sur la carte
 -- de zone : le point de destination du jeu sur le donneur, suivi par la flèche
--- du jeu ; au même endroit, un second clic l'enlève. Le clic droit passe à la
--- carte, qui dézoome.
+-- du jeu à la fermeture de la carte ; au même endroit, un second clic l'enlève.
 function QuestLanternOfferPinMixin:OnMouseClickAction(button)
     if button ~= "LeftButton" or not self.group then
         return
     end
     local zoneID = ZoneToOpen(self)
     if zoneID then
-        self:GetMap():SetMapID(zoneID)
+        ns.OpenMap(zoneID)
         return
     end
     local mapID = self:GetMap():GetMapID()
-    local x, y = self.group.x, self.group.y
-    if C_Map.CanSetUserWaypointOnMap and not C_Map.CanSetUserWaypointOnMap(mapID) then
-        return
+    if C_Map.CanSetUserWaypointOnMap(mapID) then
+        ns.ToggleWaypoint(mapID, self.group.x, self.group.y)
     end
-    local current = C_Map.GetUserWaypoint()
-    if current and current.uiMapID == mapID and abs(current.position.x - x) < 0.001 and abs(current.position.y - y) < 0.001 then
-        C_Map.ClearUserWaypoint()
-        return
-    end
-    C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(mapID, x, y))
-    C_SuperTrack.SetSuperTrackedUserWaypoint(true)
 end
 
 -- ---------------------------------------------------------------------------
